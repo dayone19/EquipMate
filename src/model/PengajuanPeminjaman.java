@@ -1,4 +1,86 @@
 package model;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
 public class PengajuanPeminjaman {
+    private int idPengajuan;
+    private Mahasiswa mahasiswa;
+    private LocalDate tanggalPengajuan;
+    private LocalDate tanggalRencanaPinjam;
+    private LocalDate tanggalRencanaKembali;
+    private StatusPengajuan status;
+    private String alasanPenolakan; // null jika tidak ditolak
+    private List<DetailPengajuan> daftarDetail = new ArrayList<>();
+
+    public PengajuanPeminjaman(int idPengajuan, Mahasiswa mahasiswa, LocalDate tanggalPengajuan,
+                               LocalDate tanggalRencanaPinjam, LocalDate tanggalRencanaKembali,
+                               StatusPengajuan status, String alasanPenolakan) {
+        this.idPengajuan = idPengajuan;
+        this.mahasiswa = mahasiswa;
+        this.tanggalPengajuan = tanggalPengajuan;
+        this.tanggalRencanaPinjam = tanggalRencanaPinjam;
+        this.tanggalRencanaKembali = tanggalRencanaKembali;
+        this.status = status;
+        this.alasanPenolakan = alasanPenolakan;
+    }
+
+    public PengajuanPeminjaman(Mahasiswa mahasiswa, LocalDate tanggalPengajuan,
+                               LocalDate tanggalRencanaPinjam, LocalDate tanggalRencanaKembali,
+                               StatusPengajuan status) {
+        this(0, mahasiswa, tanggalPengajuan, tanggalRencanaPinjam, tanggalRencanaKembali, status, null);
+    }
+
+    public void tambahDetail(DetailPengajuan detail) {
+        daftarDetail.add(detail);
+    }
+
+    public int getIdPengajuan() {
+        return idPengajuan;
+    }
+
+    public void setIdPengajuan(int idPengajuan) {
+        this.idPengajuan = idPengajuan;
+    }
+
+    public Mahasiswa getMahasiswa() {
+        return mahasiswa;
+    }
+
+    public LocalDate getTanggalPengajuan() {
+        return tanggalPengajuan;
+    }
+
+    public LocalDate getTanggalRencanaPinjam() {
+        return tanggalRencanaPinjam;
+    }
+
+    public LocalDate getTanggalRencanaKembali() {
+        return tanggalRencanaKembali;
+    }
+
+    public StatusPengajuan getStatus() {
+        return status;
+    }
+
+    public void setStatus(StatusPengajuan status) {
+        this.status = status;
+    }
+
+    public String getAlasanPenolakan() {
+        return alasanPenolakan;
+    }
+
+    public void setAlasanPenolakan(String alasanPenolakan) {
+        this.alasanPenolakan = alasanPenolakan;
+    }
+
+    public List<DetailPengajuan> getDaftarDetail() {
+        return daftarDetail;
+    }
+
+    public void setDaftarDetail(List<DetailPengajuan> daftarDetail) {
+        this.daftarDetail = daftarDetail;
+    }
 }
