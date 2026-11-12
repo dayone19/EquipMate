@@ -45,6 +45,8 @@ public abstract class User {
         return nim;
     }
 
+    public void setNim() {this.nim = nim;}
+
     public String getNamaLengkap() {
         return namaLengkap;
     }
