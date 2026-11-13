@@ -1,5 +1,9 @@
 package view;
 
+import model.User;
+import service.AuthService;
+import service.SesiPengguna;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -13,6 +17,7 @@ public class NavbarPanel extends JPanel {
     private final NavLabel lblPanduan = new NavLabel("Panduan");
     private final NavLabel lblDaftarAlat = new NavLabel("Daftar Alat");
     private final AvatarIcon avatar = new AvatarIcon();
+    private final AuthService authService = new AuthService();
 
     public NavbarPanel() {
         super(new BorderLayout());
@@ -43,6 +48,54 @@ public class NavbarPanel extends JPanel {
             if (!(getCurrentWindow() instanceof PanduanFrame)) pindahKe(new PanduanFrame());
         }));
         // TODO: lblDaftarAlat -> buka halaman Daftar Alat kalau desainnya sudah ada
+        avatar.addMouseListener(onClick(this::tampilkanMenuProfil));
+    }
+
+    // ===== Menu profil & logout =====
+    private void tampilkanMenuProfil() {
+        User user = SesiPengguna.getPengguna();
+
+        JPopupMenu menu = new JPopupMenu();
+        menu.setBackground(Theme.CREAM);
+        menu.setBorder(BorderFactory.createLineBorder(Theme.OLIVE));
+
+        JLabel lblNama = new JLabel(user != null ? user.getNamaLengkap() : "Belum login");
+        lblNama.putClientProperty("html.disable", Boolean.TRUE); // nama dari database tampil sebagai teks biasa
+        lblNama.setFont(Theme.font(Font.BOLD, 17));
+        lblNama.setForeground(Theme.TITLE_GREEN);
+        lblNama.setBorder(new EmptyBorder(10, 16, 0, 16));
+
+        JLabel lblPeran = new JLabel(user != null ? user.getTipeAkun() + " - " + user.getJabatan() : " ");
+        lblPeran.putClientProperty("html.disable", Boolean.TRUE);
+        lblPeran.setFont(Theme.font(Font.PLAIN, 14));
+        lblPeran.setForeground(Theme.OLIVE);
+        lblPeran.setBorder(new EmptyBorder(0, 16, 8, 16));
+
+        JMenuItem itemLogout = new JMenuItem("Logout");
+        itemLogout.setFont(Theme.font(Font.BOLD, 16));
+        itemLogout.setForeground(Theme.TITLE_GREEN);
+        itemLogout.setBackground(Theme.CREAM);
+        itemLogout.setBorder(new EmptyBorder(8, 16, 8, 16));
+        itemLogout.addActionListener(e -> logout());
+
+        menu.add(lblNama);
+        menu.add(lblPeran);
+        menu.addSeparator();
+        menu.add(itemLogout);
+
+        // rata kanan dengan ikon avatar
+        menu.show(avatar, avatar.getWidth() - menu.getPreferredSize().width, avatar.getHeight() + 4);
+    }
+
+    private void logout() {
+        int pilihan = JOptionPane.showConfirmDialog(getCurrentWindow(),
+                "Yakin ingin keluar dari akun ini?", "Logout",
+                JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+        if (pilihan != JOptionPane.YES_OPTION) {
+            return;
+        }
+        authService.logout();
+        pindahKe(new LoginFrame());
     }
 
     private Window getCurrentWindow() {

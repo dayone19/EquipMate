@@ -9,8 +9,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 public class UserDAO {
-//    ambil data user
-    public User getByNim(String nim) {
+    //    ambil data user: null jika NIM tidak ada, SQLException jika database bermasalah
+    public User getByNim(String nim) throws SQLException {
         String sql = """
                SELECT
                     u.id,
@@ -36,8 +36,8 @@ public class UserDAO {
                 """;
 
         try (
-            Connection conn = DatabaseConnection.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql)
+                Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)
         ) {
             ps.setString(1, nim);
 
@@ -91,9 +91,7 @@ public class UserDAO {
                     return user;
                 }
             }
-        } catch (SQLException e) {
-                e.printStackTrace();
         }
-        return null;
+        return null; // NIM tidak ditemukan
     }
 }
