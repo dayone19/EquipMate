@@ -23,8 +23,19 @@ public class LoginFrame extends JFrame {
     private static final Color TITLE_GREEN  = new Color(0x3A, 0x4A, 0x10);
     private static final Color CREAM        = new Color(0xF8, 0xFF, 0xE5);
     private static final Color CREAM_HOVER  = new Color(0xEC, 0xF5, 0xD2);
-    private static final Color PANEL_BG     = new Color(198, 203, 173);
+    private static final Color PANEL_BG     = new Color(0xDB, 0xE0, 0xC2);
     private static final Color HINT_GRAY    = new Color(0x8A, 0x8A, 0x8A);
+
+    // Warna tambahan untuk efek tombol (bayangan, tab non-aktif, dll)
+    private static final Color CREAM_SHADOW   = new Color(0xA9, 0xB5, 0x7C);
+    private static final Color CREAM_PRESSED  = new Color(0xDD, 0xE6, 0xBE); // warna saat ditekan
+    private static final Color TAB_SOFT       = new Color(0xE6, 0xEC, 0xCB); // tab non-aktif (krem agak redup, tidak kontras)
+    private static final Color TAB_SOFT_TEXT  = new Color(0x5C, 0x6B, 0x2E); // teks tab non-aktif
+    private static final int   BTN_DEPTH      = 3; // tebal bayangan tombol
+
+    // ====== Skala ukuran (1.0 = asli, makin kecil makin mungil) ======
+    private static final double SCALE = 0.8;
+    private static int s(int v) { return (int) Math.round(v * SCALE); }
 
     // ====== Font ======
     private static final boolean JOSEFIN_INSTALLED = Arrays.asList(
@@ -131,8 +142,8 @@ public class LoginFrame extends JFrame {
     private JPanel buildHeader() {
         JPanel header = new JPanel(new BorderLayout());
         header.setBackground(OLIVE);
-        header.setPreferredSize(new Dimension(0, 92));
-        header.setBorder(new EmptyBorder(0, 48, 0, 0));
+        header.setPreferredSize(new Dimension(0, s(92)));
+        header.setBorder(new EmptyBorder(0, s(48), 0, 0));
 
         JLabel logo = new JLabel("EquipMate");
         logo.setForeground(Color.WHITE);
@@ -156,7 +167,7 @@ public class LoginFrame extends JFrame {
     private JPanel buildStage() {
         JPanel stage = new JPanel(null);
         stage.setOpaque(false);
-        stage.setPreferredSize(new Dimension(1150, 436));
+        stage.setPreferredSize(new Dimension(s(1150), s(436)));
 
         // Judul //
         stage.add(textLabel("Sistem Peminjaman", Font.BOLD, 56, 0, 36, 640, 67));
@@ -174,39 +185,40 @@ public class LoginFrame extends JFrame {
         }
 
         JPanel card = buildLoginCard();
-        card.setBounds(678, 0, 472, 436);
+        card.setBounds(s(678), 0, s(472), s(436));
         stage.add(card);
         return stage;
     }
 
     // Card Login //
     private JPanel buildLoginCard() {
-        RoundedPanel card = new RoundedPanel(24, OLIVE);
+        // radius dikecilkan dari 24 -> 10 supaya sudut tidak terlalu tumpul
+        RoundedPanel card = new RoundedPanel(10, OLIVE);
         card.setLayout(null);
 
         // Tab ADMIN / MAHASISWA
-        btnAdmin.setBounds(11, 11, 218, 71);
-        btnMahasiswa.setBounds(240, 11, 219, 71);
+        btnAdmin.setBounds(s(11), s(11), s(218), s(71));
+        btnMahasiswa.setBounds(s(240), s(11), s(219), s(71));
         card.add(btnAdmin);
         card.add(btnMahasiswa);
 
         // Panel form //
         RoundedPanel form = new RoundedPanel(8, PANEL_BG);
         form.setLayout(null);
-        form.setBounds(11, 95, 448, 328);
+        form.setBounds(s(11), s(95), s(448), s(328));
 
         form.add(textLabel("NIM", Font.BOLD, 24, 25, 17, 400, 30));
-        txtNim.setBounds(17, 57, 416, 54);
+        txtNim.setBounds(s(17), s(57), s(416), s(54));
         form.add(txtNim);
 
         form.add(textLabel("Password", Font.BOLD, 24, 25, 122, 400, 30));
-        txtPassword.setBounds(17, 162, 416, 54);
+        txtPassword.setBounds(s(17), s(162), s(416), s(54));
         form.add(txtPassword);
 
-        lblForgot.setBounds(25, 222, 134, 26);
+        lblForgot.setBounds(s(25), s(222), s(134), s(26));
         form.add(lblForgot);
 
-        btnLogin.setBounds(114, 265, 219, 37);
+        btnLogin.setBounds(s(114), s(265), s(219), s(37));
         form.add(btnLogin);
 
         card.add(form);
@@ -217,7 +229,7 @@ public class LoginFrame extends JFrame {
         JLabel l = new JLabel(text);
         l.setFont(font(style, size));
         l.setForeground(TITLE_GREEN);
-        l.setBounds(x, y, w, h);
+        l.setBounds(s(x), s(y), s(w), s(h));
         return l;
     }
 
@@ -243,9 +255,9 @@ public class LoginFrame extends JFrame {
 
     private static Font font(int style, int size) {
         Font base = (style == Font.BOLD) ? FONT_BOLD : FONT_REGULAR;
-        if (base != null) return base.deriveFont((float) size);
+        if (base != null) return base.deriveFont((float) s(size));
         String family = JOSEFIN_INSTALLED ? "Josefin Sans" : Font.SANS_SERIF;
-        return new Font(family, style, size);
+        return new Font(family, style, s(size));
     }
 
     // ================= CUSTOM COMPONENTS =================
@@ -303,6 +315,7 @@ public class LoginFrame extends JFrame {
     }
 
     // Button login //
+    // Efek: tombol timbul (ada bayangan bawah), hover berubah warna, ditekan -> tombol "turun"
     private static class RoundedButton extends JButton {
         RoundedButton(String text) {
             super(text);
@@ -320,14 +333,32 @@ public class LoginFrame extends JFrame {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(getModel().isRollover() ? CREAM_HOVER : CREAM);
-            g2.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), 8, 8));
+
+            boolean pressed = getModel().isArmed() && getModel().isPressed();
+            boolean hover = getModel().isRollover();
+            int faceH = getHeight() - BTN_DEPTH;
+            int offset = pressed ? BTN_DEPTH : 0;
+
+            // bayangan bawah
+            g2.setColor(CREAM_SHADOW);
+            g2.fill(new RoundRectangle2D.Float(0, BTN_DEPTH, getWidth(), faceH, 8, 8));
+
+            // permukaan tombol
+            Color face = pressed ? CREAM_PRESSED : (hover ? CREAM_HOVER : CREAM);
+            if (!isEnabled()) face = CREAM_SHADOW;
+            g2.setColor(face);
+            g2.fill(new RoundRectangle2D.Float(0, offset, getWidth(), faceH, 8, 8));
+
+            // teks ikut bergeser
+            g2.translate(0, offset - BTN_DEPTH / 2);
+            super.paintComponent(g2);
             g2.dispose();
-            super.paintComponent(g);
         }
     }
 
     // Button tab admin/mhsw //
+    // Efek: dua tab sama-sama krem (beda tipis), tab aktif lebih terang + garis kecil di bawah teks,
+    //       hover sedikit lebih terang, ditekan -> permukaan tab "turun" & sedikit menggelap
     private static class TabButton extends JButton {
         private boolean active;
 
@@ -345,6 +376,7 @@ public class LoginFrame extends JFrame {
 
         void setActive(boolean active) {
             this.active = active;
+            setForeground(active ? TITLE_GREEN : TAB_SOFT_TEXT);
             repaint();
         }
 
@@ -356,10 +388,41 @@ public class LoginFrame extends JFrame {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(getModel().isRollover() ? CREAM_HOVER : CREAM);
-            g2.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), 8, 8));
+
+            boolean pressed = getModel().isArmed() && getModel().isPressed();
+            boolean hover = getModel().isRollover();
+            int faceH = getHeight() - BTN_DEPTH;
+            int offset = pressed ? BTN_DEPTH : 0;
+
+            // bayangan bawah (sama untuk kedua tab, supaya posisinya rata)
+            g2.setColor(CREAM_SHADOW);
+            g2.fill(new RoundRectangle2D.Float(0, BTN_DEPTH, getWidth(), faceH, 8, 8));
+
+            // permukaan tab
+            Color face;
+            if (pressed) {
+                face = CREAM_PRESSED;
+            } else if (hover) {
+                face = CREAM_HOVER;
+            } else {
+                face = active ? CREAM : TAB_SOFT;
+            }
+            g2.setColor(face);
+            g2.fill(new RoundRectangle2D.Float(0, offset, getWidth(), faceH, 8, 8));
+
+            // garis kecil penanda tab aktif (di bawah teks)
+            if (active) {
+                int barW = getWidth() * 2 / 5;
+                int barH = 3;
+                int barY = offset + faceH - barH - 7;
+                g2.setColor(OLIVE);
+                g2.fill(new RoundRectangle2D.Float((getWidth() - barW) / 2f, barY, barW, barH, 3, 3));
+            }
+
+            // teks ikut bergeser
+            g2.translate(0, offset - BTN_DEPTH / 2);
+            super.paintComponent(g2);
             g2.dispose();
-            super.paintComponent(g);
         }
     }
 
@@ -388,7 +451,7 @@ public class LoginFrame extends JFrame {
         HintTextField(String hint) {
             this.hint = hint;
             setOpaque(false);
-            setBorder(new EmptyBorder(0, 20, 0, 20));
+            setBorder(new EmptyBorder(0, s(20), 0, s(20)));
             setFont(font(Font.PLAIN, 20));
             setForeground(TITLE_GREEN);
             setCaretColor(TITLE_GREEN);
@@ -413,7 +476,7 @@ public class LoginFrame extends JFrame {
         HintPasswordField(String hint) {
             this.hint = hint;
             setOpaque(false);
-            setBorder(new EmptyBorder(0, 20, 0, 20));
+            setBorder(new EmptyBorder(0, s(20), 0, s(20)));
             setFont(font(Font.PLAIN, 20));
             setForeground(TITLE_GREEN);
             setCaretColor(TITLE_GREEN);
