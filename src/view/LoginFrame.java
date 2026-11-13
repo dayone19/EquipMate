@@ -1,5 +1,10 @@
 package view;
 
+import model.Admin;
+import model.Mahasiswa;
+import model.User;
+import service.AuthService;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -7,6 +12,9 @@ import java.awt.geom.RoundRectangle2D;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.Arrays;
+import java.util.concurrent.ExecutionException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class LoginFrame extends JFrame {
 
@@ -33,6 +41,10 @@ public class LoginFrame extends JFrame {
     private final LinkLabel lblForgot = new LinkLabel("Forgot password?");
     private final RoundedButton btnLogin = new RoundedButton("Login");
 
+    // ====== Logika login ======
+    private static final Logger LOGGER = Logger.getLogger(LoginFrame.class.getName());
+    private final AuthService authService = new AuthService();
+
     public LoginFrame() {
         super("EquipMate - Login");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -56,9 +68,63 @@ public class LoginFrame extends JFrame {
             btnAdmin.setActive(false);
         });
 
+        btnLogin.addActionListener(e -> prosesLogin());
+        getRootPane().setDefaultButton(btnLogin); // tombol Enter = Login
+
         // supaya kolom NIM tidak langsung fokus (placeholder & tampilan sama seperti desain)
         root.setFocusable(true);
         SwingUtilities.invokeLater(root::requestFocusInWindow);
+    }
+
+    // ================= PROSES LOGIN =================
+    // Dijalankan di thread terpisah karena hash password sengaja dibuat lambat
+    // dan akses database tidak boleh membekukan jendela.
+    private void prosesLogin() {
+        final String nim = txtNim.getText();
+        final char[] password = txtPassword.getPassword();
+        final Class<? extends User> tipeAkun = btnAdmin.isActive() ? Admin.class : Mahasiswa.class;
+
+        btnLogin.setEnabled(false);
+        new SwingWorker<User, Void>() {
+            @Override
+            protected User doInBackground() {
+                try {
+                    return authService.login(nim, password, tipeAkun);
+                } finally {
+                    Arrays.fill(password, '\0'); // hapus password dari memori
+                }
+            }
+
+            @Override
+            protected void done() {
+                btnLogin.setEnabled(true);
+                try {
+                    get(); // sesi sudah dimulai oleh AuthService.login
+                    txtPassword.setText("");
+                    // TODO: arahkan ke dashboard sesuai tipe akun jika desain Admin/Mahasiswa sudah terpisah
+                    new DashboardFrame().setVisible(true);
+                    LoginFrame.this.dispose();
+                } catch (ExecutionException e) {
+                    tampilkanGagalLogin(e.getCause());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }.execute();
+    }
+
+    private void tampilkanGagalLogin(Throwable penyebab) {
+        if (penyebab instanceof IllegalArgumentException) {
+            JOptionPane.showMessageDialog(this, penyebab.getMessage(),
+                    "Login gagal", JOptionPane.WARNING_MESSAGE);
+        } else {
+            LOGGER.log(Level.SEVERE, "Login gagal karena kesalahan sistem", penyebab);
+            JOptionPane.showMessageDialog(this,
+                    "Terjadi kesalahan pada sistem. Silakan coba lagi.",
+                    "Kesalahan", JOptionPane.ERROR_MESSAGE);
+        }
+        txtPassword.setText("");
+        txtPassword.requestFocusInWindow();
     }
 
     // ================= HEADER =================
