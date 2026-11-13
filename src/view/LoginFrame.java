@@ -23,7 +23,7 @@ public class LoginFrame extends JFrame {
     private static final Color TITLE_GREEN  = new Color(0x3A, 0x4A, 0x10);
     private static final Color CREAM        = new Color(0xF8, 0xFF, 0xE5);
     private static final Color CREAM_HOVER  = new Color(0xEC, 0xF5, 0xD2);
-    private static final Color PANEL_BG     = new Color(0xDB, 0xE0, 0xC2);
+    private static final Color PANEL_BG     = new Color(198, 203, 173);
     private static final Color HINT_GRAY    = new Color(0x8A, 0x8A, 0x8A);
 
     // ====== Font ======
