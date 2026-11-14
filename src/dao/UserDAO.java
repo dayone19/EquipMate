@@ -9,7 +9,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 public class UserDAO {
-    //    ambil data user: null jika NIM tidak ada, SQLException jika database bermasalah
+    //    ambil data user
     public User getByNim(String nim) throws SQLException {
         String sql = """
                SELECT
