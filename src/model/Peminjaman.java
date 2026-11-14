@@ -24,6 +24,11 @@ public class Peminjaman {
         this(0, pengajuan, admin, tanggalPinjam, tanggalKembali, status);
     }
 
+//    izin tambah ya rio (yoan) untuk dao
+    public Peminjaman(int idPeminjaman) {
+        this.idPeminjaman = idPeminjaman;
+    }
+
     public int getIdPeminjaman() {
         return idPeminjaman;
     }
