@@ -20,6 +20,11 @@ public class DetailInventaris {
         this(0, kodeInventaris, barang, kondisi, statusBarang);
     }
 
+//    note: izin tambah (yoan) untuk keperluan dao
+    public DetailInventaris(int idUnit) {
+        this.idUnit = idUnit;
+    }
+
     // Unit hanya bisa diajukan jika berstatus Tersedia dan kondisinya Baik.
     public boolean isTersedia() {
         return statusBarang != null && "Tersedia".equalsIgnoreCase(statusBarang.getStatusBarang())

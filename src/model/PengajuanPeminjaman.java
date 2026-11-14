@@ -26,6 +26,11 @@ public class PengajuanPeminjaman {
         this.alasanPenolakan = alasanPenolakan;
     }
 
+//    note: izin tambah ya (yoan) untuk dao
+    public PengajuanPeminjaman(int idPengajuan) {
+        this.idPengajuan = idPengajuan;
+    }
+
     public PengajuanPeminjaman(Mahasiswa mahasiswa, LocalDate tanggalPengajuan,
                                LocalDate tanggalRencanaPinjam, LocalDate tanggalRencanaKembali,
                                StatusPengajuan status) {

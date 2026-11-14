@@ -3,7 +3,6 @@ package dao;
 import config.DatabaseConnection;
 import model.*;
 
-import javax.xml.crypto.Data;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -37,8 +36,7 @@ public class DetailInventarisDAO {
                 Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql);
                 ResultSet rs = ps.executeQuery();
-        )
-        {
+        ) {
             while (rs.next()) {
                 BarangInventaris barang = new BarangInventaris(
                         rs.getInt("id_barang"),
@@ -97,8 +95,7 @@ public class DetailInventarisDAO {
         try (
                 Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql);
-        )
-        {
+        ) {
             ps.setInt(1, idUnit);
 
             try (ResultSet rs = ps.executeQuery()) {

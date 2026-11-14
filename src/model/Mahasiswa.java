@@ -13,6 +13,11 @@ public class Mahasiswa extends User {
         this.tahunMasuk = tahunMasuk;
     }
 
+//    note: izin tambah (yoan) untuk dao pengajuanpeminjaman :>
+    public Mahasiswa(String nim, String namaLengkap) {
+        super(0, nim, namaLengkap, null, null, null, null);
+    }
+
     @Override
     public String getTipeAkun() {
         return "Mahasiswa";
