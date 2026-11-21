@@ -1,8 +1,6 @@
 package view;
 
-import model.User;
 import service.AuthService;
-import service.SesiPengguna;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -18,6 +16,10 @@ public class NavbarPanel extends JPanel {
     private final NavLabel lblDaftarAlat = new NavLabel("Daftar Alat");
     private final AvatarIcon avatar = new AvatarIcon();
     private final AuthService authService = new AuthService();
+
+    // dropdown profil (muncul saat hover)
+    private final JPopupMenu menuProfil = new JPopupMenu();
+    private final Timer timerTutup = new Timer(250, e -> menuProfil.setVisible(false));
 
     public NavbarPanel() {
         super(new BorderLayout());
@@ -47,44 +49,79 @@ public class NavbarPanel extends JPanel {
         lblPanduan.addMouseListener(onClick(() -> {
             if (!(getCurrentWindow() instanceof PanduanFrame)) pindahKe(new PanduanFrame());
         }));
-        // TODO: lblDaftarAlat -> buka halaman Daftar Alat kalau desainnya sudah ada
-        avatar.addMouseListener(onClick(this::tampilkanMenuProfil));
+        lblDaftarAlat.addMouseListener(onClick(() -> {
+            if (!(getCurrentWindow() instanceof InventarisMahasiswaFrame)) pindahKe(new InventarisMahasiswaFrame());
+        }));
+
+        buatMenuProfil();
     }
 
-    // ===== Menu profil & logout =====
+    // ===== Dropdown Profile / Logout (hover) =====
+    private void buatMenuProfil() {
+        timerTutup.setRepeats(false);
+
+        menuProfil.setBackground(Theme.CREAM);
+        menuProfil.setBorder(BorderFactory.createEmptyBorder());
+
+        JMenuItem itemProfile = buatItemMenu("Profile");
+        itemProfile.addActionListener(e -> {
+            menuProfil.setVisible(false);
+            if (!(getCurrentWindow() instanceof ProfileFrame)) pindahKe(new ProfileFrame());
+        });
+
+        JMenuItem itemLogout = buatItemMenu("Logout");
+        itemLogout.addActionListener(e -> {
+            menuProfil.setVisible(false);
+            logout(); // fungsi logout lama
+        });
+
+        menuProfil.add(itemProfile);
+        menuProfil.add(itemLogout);
+
+        // tetap terbuka selama kursor di avatar / menu; tutup setelah keluar dari keduanya
+        MouseAdapter hover = new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                timerTutup.stop();
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                timerTutup.restart();
+            }
+        };
+        avatar.addMouseListener(hover);
+        menuProfil.addMouseListener(hover);
+        itemProfile.addMouseListener(hover);
+        itemLogout.addMouseListener(hover);
+
+        avatar.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                tampilkanMenuProfil();
+            }
+        });
+    }
+
+    private JMenuItem buatItemMenu(String teks) {
+        JMenuItem item = new JMenuItem(teks);
+        item.setFont(Theme.font(Font.BOLD, 18));
+        item.setForeground(Theme.TITLE_GREEN);
+        item.setBackground(Theme.CREAM);
+        item.setOpaque(true);
+        item.setHorizontalAlignment(SwingConstants.CENTER);
+        item.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0xD9, 0xE0, 0xC4)),
+                new EmptyBorder(8, 18, 8, 18)));
+        item.setPreferredSize(new Dimension(118, 42));
+        return item;
+    }
+
     private void tampilkanMenuProfil() {
-        User user = SesiPengguna.getPengguna();
-
-        JPopupMenu menu = new JPopupMenu();
-        menu.setBackground(Theme.CREAM);
-        menu.setBorder(BorderFactory.createLineBorder(Theme.OLIVE));
-
-        JLabel lblNama = new JLabel(user != null ? user.getNamaLengkap() : "Belum login");
-        lblNama.putClientProperty("html.disable", Boolean.TRUE); // nama dari database tampil sebagai teks biasa
-        lblNama.setFont(Theme.font(Font.BOLD, 17));
-        lblNama.setForeground(Theme.TITLE_GREEN);
-        lblNama.setBorder(new EmptyBorder(10, 16, 0, 16));
-
-        JLabel lblPeran = new JLabel(user != null ? user.getTipeAkun() + " - " + user.getJabatan() : " ");
-        lblPeran.putClientProperty("html.disable", Boolean.TRUE);
-        lblPeran.setFont(Theme.font(Font.PLAIN, 14));
-        lblPeran.setForeground(Theme.OLIVE);
-        lblPeran.setBorder(new EmptyBorder(0, 16, 8, 16));
-
-        JMenuItem itemLogout = new JMenuItem("Logout");
-        itemLogout.setFont(Theme.font(Font.BOLD, 16));
-        itemLogout.setForeground(Theme.TITLE_GREEN);
-        itemLogout.setBackground(Theme.CREAM);
-        itemLogout.setBorder(new EmptyBorder(8, 16, 8, 16));
-        itemLogout.addActionListener(e -> logout());
-
-        menu.add(lblNama);
-        menu.add(lblPeran);
-        menu.addSeparator();
-        menu.add(itemLogout);
-
+        timerTutup.stop();
+        if (menuProfil.isVisible()) return;
         // rata kanan dengan ikon avatar
-        menu.show(avatar, avatar.getWidth() - menu.getPreferredSize().width, avatar.getHeight() + 4);
+        menuProfil.show(avatar, avatar.getWidth() - menuProfil.getPreferredSize().width, avatar.getHeight() + 4);
     }
 
     private void logout() {
