@@ -5,19 +5,23 @@ public class DetailInventaris {
     private int idUnit;
     private String kodeInventaris;
     private BarangInventaris barang;
+    private String namaUnit;
+    private byte[] gambar; // kolom longblob, boleh null jika unitnya itu belum punya foto
     private KondisiBarang kondisi;
     private StatusBarang statusBarang;
 
-    public DetailInventaris(int idUnit, String kodeInventaris, BarangInventaris barang, KondisiBarang kondisi, StatusBarang statusBarang) {
+    public DetailInventaris(int idUnit, String kodeInventaris, String namaUnit, byte[] gambar, BarangInventaris barang, KondisiBarang kondisi, StatusBarang statusBarang) {
         this.idUnit = idUnit;
         this.kodeInventaris = kodeInventaris;
+        this.namaUnit = namaUnit;
+        this.gambar = gambar;
         this.barang = barang;
         this.kondisi = kondisi;
         this.statusBarang = statusBarang;
     }
 
-    public DetailInventaris(String kodeInventaris, BarangInventaris barang, KondisiBarang kondisi, StatusBarang statusBarang) {
-        this(0, kodeInventaris, barang, kondisi, statusBarang);
+    public DetailInventaris(String kodeInventaris, String namaUnit, byte[] gambar,BarangInventaris barang, KondisiBarang kondisi, StatusBarang statusBarang) {
+        this(0, kodeInventaris, namaUnit, gambar, barang, kondisi, statusBarang);
     }
 
 //    note: izin tambah (yoan) untuk keperluan dao
@@ -29,6 +33,10 @@ public class DetailInventaris {
     public boolean isTersedia() {
         return statusBarang != null && "Tersedia".equalsIgnoreCase(statusBarang.getStatusBarang())
                 && kondisi != null && "Baik".equalsIgnoreCase(kondisi.getJenisKondisi());
+    }
+
+    public boolean hasGambar() {
+        return gambar != null && gambar.length > 0;
     }
 
     public int getIdUnit() {
@@ -45,6 +53,22 @@ public class DetailInventaris {
 
     public void setKodeInventaris(String kodeInventaris) {
         this.kodeInventaris = kodeInventaris;
+    }
+
+    public String getNamaUnit() {
+        return namaUnit;
+    }
+
+    public void setNamaUnit(String namaUnit) {
+        this.namaUnit = namaUnit;
+    }
+
+    public byte[] getGambar() {
+        return gambar;
+    }
+
+    public void setGambar(byte[] gambar) {
+        this.gambar = gambar;
     }
 
     public BarangInventaris getBarang() {
@@ -73,6 +97,6 @@ public class DetailInventaris {
 
     @Override
     public String toString() {
-        return kodeInventaris;
+        return kodeInventaris + " - " + namaUnit;
     }
 }

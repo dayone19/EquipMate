@@ -54,10 +54,12 @@ public class DetailInventarisDAO {
                         rs.getInt("id_status_barang"),
                         rs.getString("status_barang")
                 );
-
+                // note : izin ubah (rio) karena parameter sebelumnya masih 5 saja jadi kuubah
                 DetailInventaris unit = new DetailInventaris(
                         rs.getInt("id_unit"),
                         rs.getString("kode_inventaris"),
+                        rs.getString("nama_unit"),
+                        rs.getBytes("gambar"),
                         barang,
                         kondisi,
                         status
@@ -117,9 +119,12 @@ public class DetailInventarisDAO {
                             rs.getString("status_barang")
                     );
 
+                    // note : izin ubah (rio) karena parameter sebelumnya masih 5 saja jadi kuubah
                     unit = new DetailInventaris(
                             rs.getInt("id_unit"),
                             rs.getString("kode_inventaris"),
+                            rs.getString("nama_unit"),
+                            rs.getBytes("gambar"),
                             barang,
                             kondisi,
                             status
@@ -178,9 +183,12 @@ public class DetailInventarisDAO {
                             rs.getString("status_barang")
                     );
 
+                    // note : izin ubah (rio) karena parameter sebelumnya masih 5 saja jadi kuubah
                     DetailInventaris unit = new DetailInventaris(
                             rs.getInt("id_unit"),
                             rs.getString("kode_inventaris"),
+                            rs.getString("nama_unit"),
+                            rs.getBytes("gambar"),
                             barang,
                             kondisi,
                             status
