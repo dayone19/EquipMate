@@ -1,6 +1,9 @@
 package view;
 
+import model.Admin;
+import model.User;
 import service.AuthService;
+import service.SesiPengguna;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -11,8 +14,10 @@ import java.awt.geom.Ellipse2D;
 
 /**
  * Navbar bersama.
- *  - new NavbarPanel()      -> navbar mahasiswa: Beranda, Panduan, Daftar Alat, profil (Profile + Logout)
+ *  - new NavbarPanel()      -> otomatis: admin jika akun yang login admin, selain itu mahasiswa
+ *                              (jadi DashboardFrame / ProfileFrame tidak perlu diubah)
  *  - new NavbarPanel(true)  -> navbar admin: Beranda, Pengajuan, Data Alat, Kelola Akun, profil (Logout)
+ *  - new NavbarPanel(false) -> navbar mahasiswa: Beranda, Panduan, Daftar Alat, profil (Profile + Logout)
  */
 public class NavbarPanel extends JPanel {
 
@@ -34,14 +39,39 @@ public class NavbarPanel extends JPanel {
     private final JPopupMenu menuProfil = new JPopupMenu();
     private final Timer timerTutup = new Timer(250, e -> menuProfil.setVisible(false));
 
-    /** Navbar mahasiswa (default, dipakai halaman yang sudah ada). */
+    /**
+     * Diingat selama aplikasi berjalan: true setelah navbar admin pernah dipakai.
+     * Dipakai kalau tidak ada sesi login (mis. frame dijalankan langsung dari IntelliJ), supaya
+     * halaman bersama seperti DashboardFrame tetap menampilkan navbar admin setelah admin klik Beranda.
+     */
+    private static boolean sesiAdmin = false;
+
+    /** Navbar otomatis: admin atau mahasiswa, sesuai akun yang sedang login. */
     public NavbarPanel() {
-        this(false);
+        this(tentukanAdmin());
+    }
+
+    /**
+     * Jika ada sesi login, akun admin dikenali dari jenis class-nya (model.Admin); cadangannya
+     * tipeAkun / jabatan bernilai "Admin". Jika tidak ada sesi login, pakai ingatan sesiAdmin.
+     */
+    private static boolean tentukanAdmin() {
+        Object user = SesiPengguna.getPengguna();
+        if (user == null) return sesiAdmin;
+        boolean admin = user instanceof Admin;
+        if (!admin) {
+            User u = (User) user;
+            admin = "admin".equalsIgnoreCase(String.valueOf(u.getTipeAkun()))
+                    || "admin".equalsIgnoreCase(String.valueOf(u.getJabatan()));
+        }
+        sesiAdmin = admin;
+        return admin;
     }
 
     public NavbarPanel(boolean admin) {
         super(new BorderLayout());
         this.admin = admin;
+        if (admin) sesiAdmin = true;
         setBackground(Theme.OLIVE);
         setPreferredSize(new Dimension(0, 92));
         setBorder(new EmptyBorder(0, 48, 0, 32));
@@ -65,21 +95,27 @@ public class NavbarPanel extends JPanel {
             nav.add(lblPanduan, gbc);
             nav.add(lblDaftarAlat, gbc);
         }
-        nav.add(avatar, gbc);
+        // Ikon profil + dropdown (Profile / Logout) sementara hanya untuk mahasiswa.
+        // TODO: aktifkan lagi untuk admin (dropdown Logout) kalau sudah diputuskan.
+        if (!admin) nav.add(avatar, gbc);
         add(nav, BorderLayout.EAST);
 
         // ===== Perpindahan halaman =====
+        // Beranda: admin dan mahasiswa memakai DashboardFrame yang sama
+        lblBeranda.addMouseListener(onClick(() -> {
+            if (!(getCurrentWindow() instanceof DashboardFrame)) pindahKe(new DashboardFrame());
+        }));
         if (admin) {
-            // TODO: lblBeranda -> halaman Beranda admin kalau sudah ada
-            // TODO: lblPengajuan -> halaman Pengajuan admin kalau sudah ada
-            // TODO: lblDataAlat -> halaman Data Alat admin kalau sudah ada
+            lblPengajuan.addMouseListener(onClick(() -> {
+                if (!(getCurrentWindow() instanceof PengajuanAdminFrame)) pindahKe(new PengajuanAdminFrame());
+            }));
+            lblDataAlat.addMouseListener(onClick(() -> {
+                if (!(getCurrentWindow() instanceof DataAlatAdminFrame)) pindahKe(new DataAlatAdminFrame());
+            }));
             lblKelolaAkun.addMouseListener(onClick(() -> {
                 if (!(getCurrentWindow() instanceof KelolaAkunFrame)) pindahKe(new KelolaAkunFrame());
             }));
         } else {
-            lblBeranda.addMouseListener(onClick(() -> {
-                if (!(getCurrentWindow() instanceof DashboardFrame)) pindahKe(new DashboardFrame());
-            }));
             lblPanduan.addMouseListener(onClick(() -> {
                 if (!(getCurrentWindow() instanceof PanduanFrame)) pindahKe(new PanduanFrame());
             }));
@@ -88,7 +124,7 @@ public class NavbarPanel extends JPanel {
             }));
         }
 
-        buatMenuProfil();
+        if (!admin) buatMenuProfil();
     }
 
     // ===== Dropdown Profile / Logout (hover) =====
@@ -170,6 +206,7 @@ public class NavbarPanel extends JPanel {
             return;
         }
         authService.logout();
+        sesiAdmin = false;
         pindahKe(new LoginFrame());
     }
 
@@ -186,8 +223,35 @@ public class NavbarPanel extends JPanel {
                 target.setExtendedState(((Frame) current).getExtendedState());
             }
         }
+        // Admin yang pindah halaman tetap melihat navbar admin, meskipun halaman tujuan
+        // (mis. DashboardFrame) membuat navbarnya sendiri dengan mode mahasiswa.
+        boolean sudahDiganti = admin && gantiKeNavbarAdmin(target.getContentPane());
         target.setVisible(true);
+        if (admin && !sudahDiganti) gantiKeNavbarAdmin(target.getContentPane());
         if (current != null) current.dispose();
+    }
+
+    /** Cari NavbarPanel di dalam halaman tujuan; kalau masih mode mahasiswa, ganti dengan navbar admin. */
+    private static boolean gantiKeNavbarAdmin(Container wadah) {
+        for (int i = 0; i < wadah.getComponentCount(); i++) {
+            Component k = wadah.getComponent(i);
+            if (k instanceof NavbarPanel) {
+                if (!((NavbarPanel) k).admin) {
+                    Object constraint = null;
+                    LayoutManager lm = wadah.getLayout();
+                    if (lm instanceof BorderLayout) constraint = ((BorderLayout) lm).getConstraints(k);
+                    wadah.remove(i);
+                    NavbarPanel baru = new NavbarPanel(true);
+                    if (constraint != null) wadah.add(baru, constraint, i);
+                    else wadah.add(baru, i);
+                    wadah.revalidate();
+                    wadah.repaint();
+                }
+                return true;
+            }
+            if (k instanceof Container && gantiKeNavbarAdmin((Container) k)) return true;
+        }
+        return false;
     }
 
     private static MouseAdapter onClick(Runnable action) {

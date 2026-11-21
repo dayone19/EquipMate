@@ -1,0 +1,1031 @@
+package view;
+
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.plaf.basic.BasicScrollBarUI;
+import javax.swing.table.AbstractTableModel;
+import javax.swing.table.JTableHeader;
+import javax.swing.table.TableCellRenderer;
+import javax.swing.table.TableColumnModel;
+import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.geom.Arc2D;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Path2D;
+import java.awt.geom.RoundRectangle2D;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * Halaman admin "Pengajuan": daftar pengajuan peminjaman dari mahasiswa.
+ *  - Status Menunggu  -> tombol Setuju / Tolak (Tolak membuka popup Alasan Penolakan)
+ *  - Status lainnya   -> tombol Lihat detail (popup Detail peminjaman)
+ * Navbar memakai NavbarPanel(true) (mode admin).
+ *
+ * Data masih DUMMY (muatDataDummy). Setuju / Tolak baru mengubah daftar di memori.
+ * Cari "TODO" untuk titik sambung ke database / service.
+ */
+public class PengajuanAdminPanel extends JPanel {
+
+    // ===== Warna =====
+    private static final Color LINE          = new Color(0x2B, 0x2B, 0x2B);
+    private static final Color HIJAU         = new Color(0x6C, 0xC3, 0x2B);
+    private static final Color MERAH         = new Color(0xFF, 0x4D, 0x4D);
+    private static final Color ORANYE        = new Color(0xFF, 0xB7, 0x4D);
+    private static final Color UNGU          = new Color(0xE0, 0xA8, 0xF0);
+    private static final Color TOMBOL_DETAIL = new Color(0xC9, 0xD4, 0xB6);
+    private static final Color TEKS_DETAIL   = new Color(0x7B, 0x8A, 0x5C);
+    private static final Color FIELD_BG      = new Color(0xF0, 0xF0, 0xF0);
+    private static final Color HINT          = new Color(0x9A, 0x9A, 0x9A);
+    private static final Color TOMBOL_BG     = new Color(0xF6, 0xFF, 0xDD);
+    private static final Color TEKS_GELAP    = new Color(0x22, 0x22, 0x22);
+
+    private static final String[] KOLOM = {
+            "Tanggal Pengajuan", "Nama Peminjam", "Nama Alat",
+            "Tanggal Pinjam", "Tanggal Kembali", "Status", "Aksi"
+    };
+    private static final int KOL_AKSI = 6;
+    private static final int ROW_HEIGHT = 88;
+
+    // geometri tombol di kolom Aksi (dipakai untuk menggambar & mendeteksi klik)
+    private static final int BTN_W = 70, BTN_H = 32, BTN_GAP = 8, DETAIL_W = 124;
+
+    private static final String SEMUA_STATUS = "Semua status";
+    private static final String ST_MENUNGGU = "Menunggu";
+    private static final String ST_DISETUJUI = "Disetujui";
+    private static final String ST_DITOLAK = "Ditolak";
+    private static final String ST_DIPINJAM = "Sedang dipinjam";
+    private static final List<String> PILIHAN_STATUS =
+            Arrays.asList(SEMUA_STATUS, ST_MENUNGGU, ST_DISETUJUI, ST_DITOLAK, ST_DIPINJAM);
+
+    private final List<Pengajuan> semua = new ArrayList<>();
+    private final PengajuanModel model = new PengajuanModel();
+    private JTable tabel;
+    private String filterStatus = SEMUA_STATUS;
+    private String kataKunci = "";
+
+    public PengajuanAdminPanel() {
+        super(new BorderLayout());
+        setBackground(Theme.CREAM);
+
+        muatDataDummy();
+
+        add(new NavbarPanel(true), BorderLayout.NORTH); // navbar admin
+        add(buatKonten(), BorderLayout.CENTER);
+
+        terapkanFilter();
+    }
+
+    // =====================================================================
+    //  DATA DUMMY (dari contoh desain)
+    //  TODO: ganti dengan data pengajuan_peminjaman + detail_pengajuan + users + barang_inventaris
+    // =====================================================================
+    private void muatDataDummy() {
+        semua.add(new Pengajuan("3/11/2026", "Naydila Chairunisa Rambe", "Kamera Canon EOS 2000",
+                "3/11/2026", "5/11/2026", ST_MENUNGGU, null));
+        semua.add(new Pengajuan("2/11/2026", "Zerlina Adelide Aqila", "Laptop ASUS Vivobook",
+                "2/11/2026", "4/11/2026", ST_DITOLAK, "Gaboleh dipinjam!!!! kalo mau beli sendiri."));
+        semua.add(new Pengajuan("3/11/2026", "Naydila Chairunisa Rambe", "Kamera Canon EOS 2000",
+                "3/11/2026", "5/11/2026", ST_DISETUJUI, null));
+        semua.add(new Pengajuan("2/11/2026", "Zerlina Adelide Aqila", "Laptop ASUS Vivobook",
+                "2/11/2026", "4/11/2026", ST_DIPINJAM, null));
+    }
+
+    // =====================================================================
+    //  LAYOUT HALAMAN
+    // =====================================================================
+    private JComponent buatKonten() {
+        JPanel konten = new JPanel(new BorderLayout());
+        konten.setOpaque(false);
+        konten.setBorder(new EmptyBorder(26, 24, 24, 24));
+
+        // --- baris pencarian ---
+        JPanel baris = new JPanel(new BorderLayout());
+        baris.setOpaque(false);
+        baris.setBorder(new EmptyBorder(0, 16, 0, 16));
+        baris.setPreferredSize(new Dimension(0, 56));
+
+        JPanel kiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        kiri.setOpaque(false);
+        kiri.add(buatSearchBar());
+        kiri.add(Box.createHorizontalStrut(18));
+        kiri.add(buatFilterStatus());
+        baris.add(kiri, BorderLayout.WEST);
+
+        RefreshButton refresh = new RefreshButton();
+        refresh.setPreferredSize(new Dimension(130, 40));
+        refresh.addActionListener(e -> refreshData());
+        JPanel kanan = new JPanel(new GridBagLayout());
+        kanan.setOpaque(false);
+        kanan.add(refresh);
+        baris.add(kanan, BorderLayout.EAST);
+
+        konten.add(baris, BorderLayout.NORTH);
+
+        // --- tabel ---
+        JPanel wrapTabel = new JPanel(new BorderLayout());
+        wrapTabel.setOpaque(false);
+        wrapTabel.setBorder(new EmptyBorder(26, 0, 0, 0));
+        wrapTabel.add(buatTabel(), BorderLayout.CENTER);
+        konten.add(wrapTabel, BorderLayout.CENTER);
+        return konten;
+    }
+
+    private JComponent buatSearchBar() {
+        RoundedPanel bar = new RoundedPanel(new BorderLayout(10, 0), Theme.CREAM, Theme.OLIVE, 2, 16);
+        bar.setBorder(new EmptyBorder(0, 14, 0, 14));
+        bar.setPreferredSize(new Dimension(540, 56));
+
+        HintField field = new HintField("Cari nama alat...", Theme.font(Font.PLAIN, 20));
+        field.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e)  { ubah(); }
+            @Override public void removeUpdate(DocumentEvent e)  { ubah(); }
+            @Override public void changedUpdate(DocumentEvent e) { ubah(); }
+            private void ubah() {
+                kataKunci = field.getText().trim().toLowerCase();
+                terapkanFilter();
+            }
+        });
+        bar.add(new MagnifierIcon(), BorderLayout.WEST);
+        bar.add(field, BorderLayout.CENTER);
+        return bar;
+    }
+
+    private JComponent buatFilterStatus() {
+        DropdownField dd = new DropdownField(PILIHAN_STATUS, SEMUA_STATUS, Theme.CREAM, Theme.OLIVE,
+                Theme.font(Font.PLAIN, 19), 16, pilihan -> {
+            filterStatus = pilihan;
+            terapkanFilter();
+        });
+        dd.setValue(SEMUA_STATUS);
+        dd.setPreferredSize(new Dimension(280, 56));
+        return dd;
+    }
+
+    private JComponent buatTabel() {
+        tabel = new JTable(model) {
+            // gambar baris kosong supaya grid tetap penuh seperti desain
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                int rh = getRowHeight();
+                int mulai = getRowCount() * rh;
+                g.setColor(getGridColor());
+                for (int i = getRowCount(); i * rh < getHeight(); i++) {
+                    int y = (i + 1) * rh - 1;
+                    g.drawLine(0, y, getWidth(), y);
+                }
+                int x = 0;
+                TableColumnModel cm = getColumnModel();
+                for (int c = 0; c < cm.getColumnCount() - 1; c++) {
+                    x += cm.getColumn(c).getWidth();
+                    g.drawLine(x - 1, mulai, x - 1, getHeight());
+                }
+                g.setColor(getBackground());
+                g.fillRect(getWidth() - 1, 0, 1, getHeight());
+            }
+        };
+        tabel.setRowHeight(ROW_HEIGHT);
+        tabel.setBackground(Theme.CREAM);
+        tabel.setOpaque(true);
+        tabel.setGridColor(LINE);
+        tabel.setShowGrid(true);
+        tabel.setIntercellSpacing(new Dimension(1, 1));
+        tabel.setRowSelectionAllowed(false);
+        tabel.setFocusable(false);
+        tabel.setFillsViewportHeight(true);
+        tabel.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+        tabel.setDefaultRenderer(Object.class, new PengajuanRenderer());
+
+        int[] lebar = {170, 200, 290, 125, 130, 150, 160};
+        for (int i = 0; i < lebar.length; i++) {
+            tabel.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
+        }
+
+        JTableHeader header = tabel.getTableHeader();
+        header.setReorderingAllowed(false);
+        header.setResizingAllowed(false);
+        header.setPreferredSize(new Dimension(0, 64));
+        header.setDefaultRenderer(new HeaderRenderer());
+
+        tabel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                int row = tabel.rowAtPoint(e.getPoint());
+                int col = tabel.columnAtPoint(e.getPoint());
+                if (row < 0 || col != KOL_AKSI) return;
+                Pengajuan p = model.get(row);
+                switch (tombolDi(e.getPoint(), row, col, p)) {
+                    case 1: setujui(p); break;
+                    case 2: bukaDialogTolak(p); break;
+                    case 3: tampilkanDetail(p); break;
+                    default: break;
+                }
+            }
+        });
+        tabel.addMouseMotionListener(new MouseAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                int row = tabel.rowAtPoint(e.getPoint());
+                int col = tabel.columnAtPoint(e.getPoint());
+                boolean bisaKlik = row >= 0 && col == KOL_AKSI
+                        && tombolDi(e.getPoint(), row, col, model.get(row)) != 0;
+                tabel.setCursor(Cursor.getPredefinedCursor(bisaKlik ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+            }
+        });
+
+        JScrollPane scroll = new JScrollPane(tabel);
+        scroll.setBorder(null);
+        scroll.setColumnHeaderView(header);
+        scroll.setOpaque(false);
+        scroll.getViewport().setBackground(Theme.CREAM);
+        scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.getVerticalScrollBar().setUI(new SlimScrollBarUI());
+        scroll.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
+
+        RoundedPanel kotak = new RoundedPanel(new BorderLayout(), Theme.CREAM, Theme.OLIVE, 2, 22);
+        kotak.setBorder(new EmptyBorder(2, 2, 2, 2));
+        kotak.add(scroll, BorderLayout.CENTER);
+        return kotak;
+    }
+
+    /** 0 = bukan tombol, 1 = Setuju, 2 = Tolak, 3 = Lihat detail. */
+    private int tombolDi(Point p, int row, int col, Pengajuan data) {
+        Rectangle r = tabel.getCellRect(row, col, false);
+        int px = p.x - r.x, py = p.y - r.y;
+        if (ST_MENUNGGU.equals(data.status)) {
+            if (rectSetuju(r.width, r.height).contains(px, py)) return 1;
+            if (rectTolak(r.width, r.height).contains(px, py)) return 2;
+            return 0;
+        }
+        return rectDetail(r.width, r.height).contains(px, py) ? 3 : 0;
+    }
+
+    private static Rectangle rectSetuju(int w, int h) {
+        return new Rectangle(w / 2 - BTN_GAP / 2 - BTN_W, (h - BTN_H) / 2, BTN_W, BTN_H);
+    }
+
+    private static Rectangle rectTolak(int w, int h) {
+        return new Rectangle(w / 2 + BTN_GAP / 2, (h - BTN_H) / 2, BTN_W, BTN_H);
+    }
+
+    private static Rectangle rectDetail(int w, int h) {
+        return new Rectangle((w - DETAIL_W) / 2, (h - BTN_H) / 2, DETAIL_W, BTN_H);
+    }
+
+    // =====================================================================
+    //  FILTER, REFRESH, SETUJU
+    // =====================================================================
+    private void terapkanFilter() {
+        List<Pengajuan> hasil = new ArrayList<>();
+        for (Pengajuan p : semua) {
+            if (!SEMUA_STATUS.equals(filterStatus) && !p.status.equals(filterStatus)) continue;
+            if (!kataKunci.isEmpty() && !p.namaAlat.toLowerCase().contains(kataKunci)) continue;
+            hasil.add(p);
+        }
+        model.setData(hasil);
+    }
+
+    /** TODO: muat ulang data pengajuan dari database. Untuk sekarang hanya menggambar ulang tabel. */
+    private void refreshData() {
+        terapkanFilter();
+    }
+
+    private void setujui(Pengajuan p) {
+        int pilihan = JOptionPane.showConfirmDialog(SwingUtilities.getWindowAncestor(this),
+                "Setujui pengajuan " + p.namaAlat + " dari " + p.namaPeminjam + "?", "Setujui Pengajuan",
+                JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+        if (pilihan != JOptionPane.YES_OPTION) return;
+        // TODO: update status pengajuan di database lewat PengajuanService
+        p.status = ST_DISETUJUI;
+        terapkanFilter();
+    }
+
+    // =====================================================================
+    //  LAPISAN REDUP (di belakang popup)
+    // =====================================================================
+    /** Meredupkan seluruh window; mengembalikan Runnable untuk memulihkan. */
+    private Runnable redupkan() {
+        JRootPane root = SwingUtilities.getRootPane(this);
+        if (root == null) return () -> { };
+        Component glassLama = root.getGlassPane();
+        JComponent redup = new JComponent() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                g.setColor(new Color(250, 255, 234, 205));
+                g.fillRect(0, 0, getWidth(), getHeight());
+            }
+        };
+        redup.addMouseListener(new MouseAdapter() { }); // telan klik di belakang popup
+        root.setGlassPane(redup);
+        redup.setVisible(true);
+        return () -> {
+            redup.setVisible(false);
+            root.setGlassPane(glassLama);
+        };
+    }
+
+    // =====================================================================
+    //  POPUP ALASAN PENOLAKAN
+    // =====================================================================
+    private void bukaDialogTolak(Pengajuan p) {
+        Window pemilik = SwingUtilities.getWindowAncestor(this);
+        Runnable pulihkan = redupkan();
+
+        JDialog dialog = new JDialog(pemilik, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setUndecorated(true);
+        dialog.setBackground(new Color(0, 0, 0, 0));
+
+        RoundedPanel isi = new RoundedPanel(new BorderLayout(), Color.WHITE, Theme.TITLE_GREEN, 3, 14);
+
+        JLabel judul = new JLabel("Alasan Penolakan");
+        judul.setFont(Theme.font(Font.BOLD, 26));
+        judul.setForeground(Theme.TITLE_GREEN);
+        judul.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 2, 0, Theme.TITLE_GREEN),
+                new EmptyBorder(12, 16, 10, 16)));
+        isi.add(judul, BorderLayout.NORTH);
+
+        HintTextArea area = new HintTextArea("ketik alasan...");
+        area.setFont(Theme.font(Font.PLAIN, 18));
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        area.setForeground(TEKS_GELAP);
+        area.setCaretColor(Theme.TITLE_GREEN);
+        area.setBorder(null);
+        area.setOpaque(false);
+        JPanel wrapArea = new JPanel(new BorderLayout());
+        wrapArea.setOpaque(false);
+        wrapArea.setBorder(new EmptyBorder(12, 16, 0, 16));
+        wrapArea.add(area, BorderLayout.CENTER);
+        isi.add(wrapArea, BorderLayout.CENTER);
+
+        JLabel lblError = new JLabel(" ");
+        lblError.setFont(Theme.font(Font.PLAIN, 14));
+        lblError.setForeground(new Color(0xD3, 0x2F, 0x2F));
+
+        OutlineButton btnBatal = new OutlineButton("Batal");
+        OutlineButton btnTolak = new OutlineButton("Tolak");
+        btnBatal.setPreferredSize(new Dimension(88, 36));
+        btnTolak.setPreferredSize(new Dimension(88, 36));
+        JPanel tombol = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        tombol.setOpaque(false);
+        tombol.add(btnBatal);
+        tombol.add(btnTolak);
+
+        JPanel bawah = new JPanel(new BorderLayout());
+        bawah.setOpaque(false);
+        bawah.setBorder(new EmptyBorder(8, 16, 14, 12));
+        bawah.add(lblError, BorderLayout.WEST);
+        bawah.add(tombol, BorderLayout.EAST);
+        isi.add(bawah, BorderLayout.SOUTH);
+
+        btnBatal.addActionListener(e -> dialog.dispose());
+        dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(),
+                KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        btnTolak.addActionListener(e -> {
+            String alasan = area.getText().trim();
+            if (alasan.isEmpty()) {
+                lblError.setText("Alasan penolakan wajib diisi.");
+                return;
+            }
+            // TODO: simpan status Ditolak + alasan ke database lewat PengajuanService
+            p.status = ST_DITOLAK;
+            p.alasan = alasan;
+            dialog.dispose();
+            terapkanFilter();
+        });
+
+        dialog.setContentPane(isi);
+        dialog.setSize(440, 340);
+        if (pemilik != null) { // sejajar kanan bawah, seperti di desain
+            int x = pemilik.getX() + pemilik.getWidth() - dialog.getWidth() - 24;
+            int y = pemilik.getY() + pemilik.getHeight() - dialog.getHeight() - 60;
+            dialog.setLocation(Math.max(pemilik.getX(), x), Math.max(pemilik.getY(), y));
+        } else {
+            dialog.setLocationRelativeTo(null);
+        }
+        dialog.setVisible(true); // blocking sampai ditutup
+
+        pulihkan.run();
+    }
+
+    // =====================================================================
+    //  POPUP DETAIL PEMINJAMAN
+    // =====================================================================
+    private void tampilkanDetail(Pengajuan p) {
+        Window pemilik = SwingUtilities.getWindowAncestor(this);
+        Runnable pulihkan = redupkan();
+
+        JDialog dialog = new JDialog(pemilik, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setUndecorated(true);
+        dialog.setBackground(new Color(0, 0, 0, 0));
+
+        RoundedPanel isi = new RoundedPanel(new BorderLayout(), Color.WHITE, Theme.TITLE_GREEN, 3, 18);
+        isi.setBorder(new EmptyBorder(22, 30, 20, 30));
+
+        // --- header (tengah): judul, placeholder gambar, nama alat ---
+        JPanel head = new JPanel();
+        head.setOpaque(false);
+        head.setLayout(new BoxLayout(head, BoxLayout.Y_AXIS));
+
+        JLabel judul = new JLabel("Detail peminjaman");
+        judul.setFont(Theme.font(Font.BOLD, 28));
+        judul.setForeground(Theme.TITLE_GREEN);
+        judul.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JComponent gambar = new JComponent() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(FIELD_BG);
+                g2.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 6, 6));
+                g2.dispose();
+            }
+        };
+        Dimension ukuranGambar = new Dimension(150, 100);
+        gambar.setPreferredSize(ukuranGambar);
+        gambar.setMaximumSize(ukuranGambar);
+        gambar.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel namaAlat = new JLabel(p.namaAlat);
+        namaAlat.putClientProperty("html.disable", Boolean.TRUE);
+        namaAlat.setFont(Theme.font(Font.BOLD, 20));
+        namaAlat.setForeground(Theme.TITLE_GREEN);
+        namaAlat.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        head.add(judul);
+        head.add(Box.createVerticalStrut(12));
+        head.add(gambar);
+        head.add(Box.createVerticalStrut(12));
+        head.add(namaAlat);
+        head.add(Box.createVerticalStrut(14));
+        isi.add(head, BorderLayout.NORTH);
+
+        // --- form (rata kiri, read-only) ---
+        JPanel form = new JPanel();
+        form.setOpaque(false);
+        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
+        tambahBaris(form, "Nama", p.namaPeminjam, false);
+        tambahBaris(form, "Tanggal Pinjam", p.tglPinjam, false);
+        tambahBaris(form, "Tanggal Kembali", p.tglKembali, false);
+        tambahBaris(form, "Status", p.status, false);
+        if (ST_DITOLAK.equals(p.status)) {
+            String alasan = p.alasan != null && !p.alasan.trim().isEmpty() ? p.alasan : "-";
+            tambahBaris(form, "Alasan penolakan", alasan, true);
+        }
+        isi.add(form, BorderLayout.CENTER);
+
+        OutlineButton kembali = new OutlineButton("Kembali");
+        kembali.addActionListener(e -> dialog.dispose());
+        JPanel bawah = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        bawah.setOpaque(false);
+        bawah.setBorder(new EmptyBorder(14, 0, 0, 0));
+        bawah.add(kembali);
+        isi.add(bawah, BorderLayout.SOUTH);
+
+        dialog.setContentPane(isi);
+        dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(),
+                KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        dialog.pack();
+        dialog.setSize(460, dialog.getHeight());
+        dialog.setLocationRelativeTo(pemilik);
+        dialog.setVisible(true); // blocking sampai ditutup
+
+        pulihkan.run();
+    }
+
+    /** Satu baris form read-only: label tebal + kotak abu-abu berisi teks. */
+    private void tambahBaris(JPanel form, String label, String nilai, boolean banyakBaris) {
+        JLabel l = new JLabel(label);
+        l.setFont(Theme.font(Font.BOLD, 16));
+        l.setForeground(Theme.TITLE_GREEN);
+        l.setAlignmentX(Component.LEFT_ALIGNMENT);
+        l.setBorder(new EmptyBorder(0, 2, 5, 0));
+        form.add(l);
+
+        RoundedPanel kotak = new RoundedPanel(new BorderLayout(), FIELD_BG, null, 0, 8);
+        kotak.setBorder(new EmptyBorder(banyakBaris ? 10 : 0, 12, banyakBaris ? 10 : 0, 12));
+        kotak.setAlignmentX(Component.LEFT_ALIGNMENT);
+        int tinggi = banyakBaris ? 76 : 40;
+        kotak.setPreferredSize(new Dimension(0, tinggi));
+        kotak.setMaximumSize(new Dimension(Integer.MAX_VALUE, tinggi));
+
+        if (banyakBaris) {
+            JTextArea area = new JTextArea(nilai);
+            area.setEditable(false);
+            area.setFocusable(false);
+            area.setOpaque(false);
+            area.setLineWrap(true);
+            area.setWrapStyleWord(true);
+            area.setBorder(null);
+            area.setFont(Theme.font(Font.PLAIN, 15));
+            area.setForeground(TEKS_GELAP);
+            kotak.add(area, BorderLayout.CENTER);
+        } else {
+            JLabel isi = new JLabel(nilai);
+            isi.putClientProperty("html.disable", Boolean.TRUE);
+            isi.setFont(Theme.font(Font.PLAIN, 15));
+            isi.setForeground(TEKS_GELAP);
+            kotak.add(isi, BorderLayout.CENTER);
+        }
+        form.add(kotak);
+        form.add(Box.createVerticalStrut(10));
+    }
+
+    // =====================================================================
+    //  MODEL DATA
+    // =====================================================================
+    /** Satu pengajuan peminjaman (dummy). */
+    private static class Pengajuan {
+        final String tglPengajuan, namaPeminjam, namaAlat, tglPinjam, tglKembali;
+        String status, alasan;
+
+        Pengajuan(String tglPengajuan, String namaPeminjam, String namaAlat,
+                  String tglPinjam, String tglKembali, String status, String alasan) {
+            this.tglPengajuan = tglPengajuan;
+            this.namaPeminjam = namaPeminjam;
+            this.namaAlat = namaAlat;
+            this.tglPinjam = tglPinjam;
+            this.tglKembali = tglKembali;
+            this.status = status;
+            this.alasan = alasan;
+        }
+    }
+
+    private static class PengajuanModel extends AbstractTableModel {
+        private List<Pengajuan> data = new ArrayList<>();
+
+        void setData(List<Pengajuan> baru) {
+            data = new ArrayList<>(baru);
+            fireTableDataChanged();
+        }
+
+        Pengajuan get(int row) { return data.get(row); }
+
+        @Override public int getRowCount() { return data.size(); }
+        @Override public int getColumnCount() { return KOLOM.length; }
+        @Override public String getColumnName(int c) { return KOLOM[c]; }
+        @Override public Object getValueAt(int r, int c) { return data.get(r); }
+        @Override public boolean isCellEditable(int r, int c) { return false; }
+    }
+
+    private static Color warnaStatus(String status) {
+        switch (status) {
+            case ST_DISETUJUI: return HIJAU;
+            case ST_DITOLAK:   return MERAH;
+            case ST_MENUNGGU:  return ORANYE;
+            default:           return UNGU; // Sedang dipinjam
+        }
+    }
+
+    // =====================================================================
+    //  RENDERER
+    // =====================================================================
+    private static class HeaderRenderer implements TableCellRenderer {
+        private final JLabel label = new JLabel("", SwingConstants.CENTER);
+
+        HeaderRenderer() {
+            label.setOpaque(true);
+            label.setBackground(Theme.CREAM);
+            label.setForeground(Theme.TITLE_GREEN);
+            label.setFont(Theme.font(Font.BOLD, 15));
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int row, int col) {
+            label.setText(String.valueOf(v));
+            int kanan = col == t.getColumnCount() - 1 ? 0 : 1;
+            label.setBorder(BorderFactory.createMatteBorder(0, 0, 1, kanan, LINE));
+            return label;
+        }
+    }
+
+    private static class PengajuanRenderer implements TableCellRenderer {
+        private final JLabel label = new JLabel("", SwingConstants.CENTER);
+        private final NamaAlatCell namaCell = new NamaAlatCell();
+        private final StatusPill statusPill = new StatusPill();
+        private final AksiCell aksi = new AksiCell();
+
+        PengajuanRenderer() {
+            label.setOpaque(false);
+            label.putClientProperty("html.disable", Boolean.TRUE);
+            label.setForeground(Theme.TITLE_GREEN);
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int row, int col) {
+            Pengajuan p = (Pengajuan) v;
+            switch (col) {
+                case 0: return teks(p.tglPengajuan, 16);
+                case 1: return teks(p.namaPeminjam, 14);
+                case 2:
+                    namaCell.set(p.namaAlat);
+                    return namaCell;
+                case 3: return teks(p.tglPinjam, 16);
+                case 4: return teks(p.tglKembali, 16);
+                case 5:
+                    statusPill.set(p.status);
+                    return statusPill;
+                default:
+                    aksi.menunggu = ST_MENUNGGU.equals(p.status);
+                    return aksi;
+            }
+        }
+
+        private JLabel teks(String t, int size) {
+            label.setText(t);
+            label.setFont(Theme.font(Font.PLAIN, size));
+            return label;
+        }
+    }
+
+    /** Sel "Nama Alat": placeholder gambar (ukuran tetap) + nama alat tebal. */
+    private static class NamaAlatCell extends JPanel {
+        private final JLabel nama = new JLabel();
+
+        NamaAlatCell() {
+            super(new BorderLayout(10, 0));
+            setOpaque(false);
+            setBorder(new EmptyBorder(0, 10, 0, 4));
+
+            JComponent gambar = new JComponent() {
+                @Override
+                protected void paintComponent(Graphics g) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.setColor(FIELD_BG);
+                    g2.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 6, 6));
+                    g2.dispose();
+                }
+            };
+            gambar.setPreferredSize(new Dimension(64, 48));
+            JPanel wrapGambar = new JPanel(new GridBagLayout());
+            wrapGambar.setOpaque(false);
+            wrapGambar.add(gambar);
+            add(wrapGambar, BorderLayout.WEST);
+
+            nama.setFont(Theme.font(Font.BOLD, 15));
+            nama.setForeground(Theme.TITLE_GREEN);
+            nama.putClientProperty("html.disable", Boolean.TRUE);
+            add(nama, BorderLayout.CENTER);
+        }
+
+        void set(String namaAlat) {
+            nama.setText(namaAlat);
+        }
+    }
+
+    private static class StatusPill extends JComponent {
+        private String teks = "";
+
+        void set(String teks) { this.teks = teks; }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.setFont(Theme.font(Font.PLAIN, 15));
+            FontMetrics fm = g2.getFontMetrics();
+            int w = Math.min(Math.max(110, fm.stringWidth(teks) + 32), getWidth() - 6);
+            int h = Math.min(getHeight() - 4, 34);
+            int x = (getWidth() - w) / 2, y = (getHeight() - h) / 2;
+            g2.setColor(warnaStatus(teks));
+            g2.fill(new RoundRectangle2D.Double(x, y, w, h, h, h));
+            g2.setColor(Color.WHITE);
+            g2.drawString(teks, x + (w - fm.stringWidth(teks)) / 2, y + (h - fm.getHeight()) / 2 + fm.getAscent());
+            g2.dispose();
+        }
+    }
+
+    /** Kolom Aksi: Setuju + Tolak (Menunggu) atau Lihat detail (status lain). */
+    private static class AksiCell extends JComponent {
+        boolean menunggu;
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            if (menunggu) {
+                gambarPil(g2, rectSetuju(getWidth(), getHeight()), "Setuju", HIJAU, Color.WHITE, 14, true);
+                gambarPil(g2, rectTolak(getWidth(), getHeight()), "Tolak", MERAH, Color.WHITE, 14, true);
+            } else {
+                gambarPil(g2, rectDetail(getWidth(), getHeight()), "Lihat detail", TOMBOL_DETAIL, TEKS_DETAIL, 16, false);
+            }
+            g2.dispose();
+        }
+
+        private static void gambarPil(Graphics2D g2, Rectangle r, String teks, Color bg, Color fg,
+                                      int ukuranFont, boolean tebal) {
+            g2.setColor(bg);
+            g2.fill(new RoundRectangle2D.Double(r.x, r.y, r.width, r.height, 12, 12));
+            g2.setFont(Theme.font(tebal ? Font.BOLD : Font.PLAIN, ukuranFont));
+            FontMetrics fm = g2.getFontMetrics();
+            g2.setColor(fg);
+            g2.drawString(teks, r.x + (r.width - fm.stringWidth(teks)) / 2,
+                    r.y + (r.height - fm.getHeight()) / 2 + fm.getAscent());
+        }
+    }
+
+    // =====================================================================
+    //  KOMPONEN UI KECIL
+    // =====================================================================
+    private static class RoundedPanel extends JPanel {
+        private final Color fill, stroke;
+        private final int strokeW, radius;
+
+        RoundedPanel(LayoutManager lm, Color fill, Color stroke, int strokeW, int radius) {
+            super(lm);
+            this.fill = fill;
+            this.stroke = stroke;
+            this.strokeW = strokeW;
+            this.radius = radius;
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(fill);
+            g2.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), radius, radius));
+            g2.dispose();
+        }
+
+        @Override
+        protected void paintChildren(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.clip(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), radius, radius));
+            super.paintChildren(g2);
+            g2.dispose();
+        }
+
+        @Override
+        public void paint(Graphics g) {
+            super.paint(g);
+            if (stroke == null || strokeW <= 0) return;
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(stroke);
+            g2.setStroke(new BasicStroke(strokeW));
+            double o = strokeW / 2.0;
+            g2.draw(new RoundRectangle2D.Double(o, o, getWidth() - strokeW, getHeight() - strokeW, radius, radius));
+            g2.dispose();
+        }
+    }
+
+    private static class HintField extends JTextField {
+        private final String hint;
+
+        HintField(String hint, Font font) {
+            this.hint = hint;
+            setOpaque(false);
+            setBorder(null);
+            setFont(font);
+            setForeground(Theme.TITLE_GREEN);
+            setCaretColor(Theme.TITLE_GREEN);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (!getText().isEmpty()) return;
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.setColor(HINT);
+            g2.setFont(getFont());
+            FontMetrics fm = g2.getFontMetrics();
+            g2.drawString(hint, getInsets().left, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
+            g2.dispose();
+        }
+    }
+
+    private static class HintTextArea extends JTextArea {
+        private final String hint;
+
+        HintTextArea(String hint) { this.hint = hint; }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (!getText().isEmpty()) return;
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.setColor(HINT);
+            g2.setFont(getFont());
+            g2.drawString(hint, getInsets().left, getInsets().top + g2.getFontMetrics().getAscent());
+            g2.dispose();
+        }
+    }
+
+    private static class MagnifierIcon extends JComponent {
+        MagnifierIcon() { setPreferredSize(new Dimension(34, 34)); }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(new Color(0xB4, 0xBE, 0xA0));
+            g2.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            int cx = getWidth() / 2 - 2, cy = getHeight() / 2 - 2;
+            g2.draw(new Ellipse2D.Double(cx - 10, cy - 10, 20, 20));
+            g2.drawLine(cx + 8, cy + 8, cx + 15, cy + 15);
+            g2.dispose();
+        }
+    }
+
+    /** Kotak pilihan (dropdown) buatan sendiri supaya tampilannya konsisten dengan desain. */
+    private static class DropdownField extends JComponent {
+        private final List<String> opsi;
+        private final String placeholder;
+        private final Color fill, stroke;
+        private final int radius;
+        private final Consumer<String> onPilih;
+        private String nilai;
+
+        DropdownField(List<String> opsi, String placeholder, Color fill, Color stroke,
+                      Font font, int radius, Consumer<String> onPilih) {
+            this.opsi = opsi;
+            this.placeholder = placeholder;
+            this.fill = fill;
+            this.stroke = stroke;
+            this.radius = radius;
+            this.onPilih = onPilih;
+            setFont(font);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mousePressed(MouseEvent e) {
+                    tampilkanPilihan();
+                }
+            });
+        }
+
+        void setValue(String v) {
+            nilai = v;
+            repaint();
+        }
+
+        private void tampilkanPilihan() {
+            JPopupMenu menu = new JPopupMenu();
+            menu.setBackground(Color.WHITE);
+            menu.setBorder(BorderFactory.createLineBorder(Theme.OLIVE));
+            for (String o : opsi) {
+                JMenuItem item = new JMenuItem(o);
+                item.setFont(getFont());
+                item.setForeground(Theme.TITLE_GREEN);
+                item.setBackground(Color.WHITE);
+                item.setBorder(new EmptyBorder(8, 14, 8, 14));
+                item.addActionListener(e -> {
+                    setValue(o);
+                    if (onPilih != null) onPilih.accept(o);
+                });
+                menu.add(item);
+            }
+            menu.setPopupSize(Math.max(getWidth(), menu.getPreferredSize().width), menu.getPreferredSize().height);
+            menu.show(this, 0, getHeight() + 2);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            int w = getWidth(), h = getHeight();
+            g2.setColor(fill);
+            g2.fill(new RoundRectangle2D.Double(0, 0, w, h, radius, radius));
+            if (stroke != null) {
+                g2.setColor(stroke);
+                g2.setStroke(new BasicStroke(2f));
+                g2.draw(new RoundRectangle2D.Double(1, 1, w - 2, h - 2, radius, radius));
+            }
+            g2.setFont(getFont());
+            FontMetrics fm = g2.getFontMetrics();
+            g2.setColor(nilai == null ? HINT : Theme.TITLE_GREEN);
+            g2.drawString(nilai == null ? placeholder : nilai, 16, (h - fm.getHeight()) / 2 + fm.getAscent());
+
+            g2.setColor(Theme.TITLE_GREEN);
+            g2.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            int ax = w - 26, ay = h / 2 - 2;
+            g2.drawLine(ax, ay, ax + 6, ay + 6);
+            g2.drawLine(ax + 6, ay + 6, ax + 12, ay);
+            g2.dispose();
+        }
+    }
+
+    /** Tombol "Refresh" dengan ikon panah melingkar. */
+    private static class RefreshButton extends JButton {
+        RefreshButton() {
+            super("Refresh");
+            setFont(Theme.font(Font.BOLD, 17));
+            setForeground(Theme.TITLE_GREEN);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setOpaque(false);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            int w = getWidth(), h = getHeight();
+            g2.setColor(getModel().isRollover() ? new Color(0xBC, 0xC9, 0xA3) : TOMBOL_DETAIL);
+            g2.fill(new RoundRectangle2D.Double(0, 0, w, h, 12, 12));
+            g2.setColor(Theme.OLIVE);
+            g2.setStroke(new BasicStroke(1.5f));
+            g2.draw(new RoundRectangle2D.Double(1, 1, w - 2, h - 2, 12, 12));
+
+            g2.setFont(getFont());
+            FontMetrics fm = g2.getFontMetrics();
+            int tw = fm.stringWidth("Refresh");
+            int total = tw + 10 + 16;
+            int tx = (w - total) / 2;
+            g2.setColor(Theme.TITLE_GREEN);
+            g2.drawString("Refresh", tx, (h - fm.getHeight()) / 2 + fm.getAscent());
+
+            // ikon panah melingkar
+            double cx = tx + tw + 10 + 8, cy = h / 2.0;
+            g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.draw(new Arc2D.Double(cx - 7, cy - 7, 14, 14, 40, 280, Arc2D.OPEN));
+            Path2D kepala = new Path2D.Double();
+            kepala.moveTo(cx + 4, cy - 10);
+            kepala.lineTo(cx + 8, cy - 4);
+            kepala.lineTo(cx + 1, cy - 4);
+            kepala.closePath();
+            g2.fill(kepala);
+            g2.dispose();
+        }
+    }
+
+    /** Tombol pil krem dengan garis hijau (Batal / Tolak / Kembali). */
+    private static class OutlineButton extends JButton {
+        OutlineButton(String teks) {
+            super(teks);
+            setFont(Theme.font(Font.BOLD, 15));
+            setForeground(Theme.TITLE_GREEN);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setOpaque(false);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setPreferredSize(new Dimension(100, 40));
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(getModel().isRollover() ? new Color(0xE6, 0xEE, 0xCF) : TOMBOL_BG);
+            g2.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), getHeight(), getHeight()));
+            g2.setColor(Theme.TITLE_GREEN);
+            g2.setStroke(new BasicStroke(2f));
+            g2.draw(new RoundRectangle2D.Double(1, 1, getWidth() - 2, getHeight() - 2, getHeight(), getHeight()));
+            g2.dispose();
+            super.paintComponent(g);
+        }
+    }
+
+    private static class SlimScrollBarUI extends BasicScrollBarUI {
+        @Override
+        protected void configureScrollBarColors() {
+            thumbColor = new Color(0xC9, 0xD4, 0xB6);
+            trackColor = Theme.CREAM;
+        }
+
+        @Override protected JButton createDecreaseButton(int o) { return nolButton(); }
+        @Override protected JButton createIncreaseButton(int o) { return nolButton(); }
+
+        private JButton nolButton() {
+            JButton b = new JButton();
+            b.setPreferredSize(new Dimension(0, 0));
+            return b;
+        }
+
+        @Override
+        protected void paintTrack(Graphics g, JComponent c, Rectangle r) {
+            g.setColor(trackColor);
+            g.fillRect(r.x, r.y, r.width, r.height);
+        }
+
+        @Override
+        protected void paintThumb(Graphics g, JComponent c, Rectangle r) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(thumbColor);
+            g2.fill(new RoundRectangle2D.Double(r.x + 1, r.y + 2, r.width - 2, r.height - 4, 8, 8));
+            g2.dispose();
+        }
+    }
+}

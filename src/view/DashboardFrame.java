@@ -1,4 +1,3 @@
-
 package view;
 
 import javax.swing.*;
@@ -10,6 +9,11 @@ import java.awt.geom.RoundRectangle2D;
 import java.io.InputStream;
 import java.util.Arrays;
 
+/**
+ * Beranda (dipakai mahasiswa dan admin -- isinya sama).
+ * Navbar memakai NavbarPanel.java yang sama dengan halaman lain:
+ * navbar mahasiswa atau admin dipilih otomatis oleh NavbarPanel.
+ */
 public class DashboardFrame extends JFrame {
 
     // ================= WARNA =================
@@ -100,119 +104,11 @@ public class DashboardFrame extends JFrame {
 
         root.setBackground(CREAM);
 
+        // Navbar bersama (NavbarPanel.java): mode admin / mahasiswa dipilih otomatis
         root.add(new NavbarPanel(), BorderLayout.NORTH);
         root.add(buildBody(), BorderLayout.CENTER);
 
         setContentPane(root);
-    }
-
-
-    // ================= NAVBAR =================
-
-    private class NavbarPanel extends JPanel {
-
-        NavbarPanel() {
-
-            setLayout(new BorderLayout());
-
-            setBackground(OLIVE);
-
-            setBorder(new EmptyBorder(12, 36, 12, 28));
-
-            setPreferredSize(new Dimension(100, 76));
-
-            // Logo
-            JLabel logo = new JLabel("EquipMate");
-
-            logo.setFont(font(Font.BOLD, 36));
-            logo.setForeground(CREAM);
-
-            add(logo, BorderLayout.WEST);
-
-
-            // Menu navigasi
-            JPanel menu = new JPanel(
-                    new FlowLayout(FlowLayout.RIGHT, 30, 5)
-            );
-
-            menu.setOpaque(false);
-
-            String[] menus = {
-                    "Beranda",
-                    "Panduan",
-                    "Daftar Alat"
-            };
-
-            for (String item : menus) {
-
-                JLabel label = new JLabel(item);
-
-                label.setFont(font(Font.PLAIN, 23));
-                label.setForeground(CREAM);
-
-                label.setCursor(
-                        Cursor.getPredefinedCursor(
-                                Cursor.HAND_CURSOR
-                        )
-                );
-
-                menu.add(label);
-            }
-
-
-            // Ikon profil
-            ProfileIcon profile = new ProfileIcon();
-
-            menu.add(profile);
-
-            add(menu, BorderLayout.EAST);
-        }
-    }
-
-
-    // ================= IKON PROFIL =================
-
-    private static class ProfileIcon extends JPanel {
-
-        ProfileIcon() {
-
-            setPreferredSize(new Dimension(48, 48));
-            setOpaque(false);
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-
-            super.paintComponent(g);
-
-            Graphics2D g2 = (Graphics2D) g.create();
-
-            g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
-            );
-
-            // Lingkaran luar
-            g2.setColor(new Color(0xE5, 0xEB, 0xD4));
-
-            g2.fill(new Ellipse2D.Double(
-                    1, 1, 46, 46
-            ));
-
-            // Kepala
-            g2.setColor(OLIVE);
-
-            g2.fill(new Ellipse2D.Double(
-                    17, 9, 14, 14
-            ));
-
-            // Badan
-            g2.fill(new Ellipse2D.Double(
-                    11, 25, 26, 20
-            ));
-
-            g2.dispose();
-        }
     }
 
 
