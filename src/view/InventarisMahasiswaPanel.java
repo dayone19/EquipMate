@@ -29,7 +29,7 @@ import java.util.Locale;
  * Navbar dipanggil langsung dari NavbarPanel (file terpisah).
  * Data masih dummy -> lihat isiDataDummy().
  */
-public class InventarisPanel extends JPanel {
+public class InventarisMahasiswaPanel extends JPanel {
 
     // ===== Warna (di luar Theme) =====
     private static final Color LINE          = new Color(0x2B2B2B);
@@ -56,7 +56,7 @@ public class InventarisPanel extends JPanel {
     private final AlatModel model = new AlatModel();
     private JTable tabel;
 
-    public InventarisPanel() {
+    public InventarisMahasiswaPanel() {
         super(new BorderLayout());
         setBackground(Theme.CREAM);
 
