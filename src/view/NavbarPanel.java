@@ -9,11 +9,24 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 
+/**
+ * Navbar bersama.
+ *  - new NavbarPanel()      -> navbar mahasiswa: Beranda, Panduan, Daftar Alat, profil (Profile + Logout)
+ *  - new NavbarPanel(true)  -> navbar admin: Beranda, Pengajuan, Data Alat, Kelola Akun, profil (Logout)
+ */
 public class NavbarPanel extends JPanel {
 
+    private final boolean admin;
+
+    // menu mahasiswa
     private final NavLabel lblBeranda = new NavLabel("Beranda");
     private final NavLabel lblPanduan = new NavLabel("Panduan");
     private final NavLabel lblDaftarAlat = new NavLabel("Daftar Alat");
+    // menu admin
+    private final NavLabel lblPengajuan = new NavLabel("Pengajuan");
+    private final NavLabel lblDataAlat = new NavLabel("Data Alat");
+    private final NavLabel lblKelolaAkun = new NavLabel("Kelola Akun");
+
     private final AvatarIcon avatar = new AvatarIcon();
     private final AuthService authService = new AuthService();
 
@@ -21,8 +34,14 @@ public class NavbarPanel extends JPanel {
     private final JPopupMenu menuProfil = new JPopupMenu();
     private final Timer timerTutup = new Timer(250, e -> menuProfil.setVisible(false));
 
+    /** Navbar mahasiswa (default, dipakai halaman yang sudah ada). */
     public NavbarPanel() {
+        this(false);
+    }
+
+    public NavbarPanel(boolean admin) {
         super(new BorderLayout());
+        this.admin = admin;
         setBackground(Theme.OLIVE);
         setPreferredSize(new Dimension(0, 92));
         setBorder(new EmptyBorder(0, 48, 0, 32));
@@ -36,22 +55,38 @@ public class NavbarPanel extends JPanel {
         nav.setOpaque(false);
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(0, 36, 0, 0);
-        nav.add(lblBeranda, gbc);
-        nav.add(lblPanduan, gbc);
-        nav.add(lblDaftarAlat, gbc);
+        if (admin) {
+            nav.add(lblBeranda, gbc);
+            nav.add(lblPengajuan, gbc);
+            nav.add(lblDataAlat, gbc);
+            nav.add(lblKelolaAkun, gbc);
+        } else {
+            nav.add(lblBeranda, gbc);
+            nav.add(lblPanduan, gbc);
+            nav.add(lblDaftarAlat, gbc);
+        }
         nav.add(avatar, gbc);
         add(nav, BorderLayout.EAST);
 
         // ===== Perpindahan halaman =====
-        lblBeranda.addMouseListener(onClick(() -> {
-            if (!(getCurrentWindow() instanceof DashboardFrame)) pindahKe(new DashboardFrame());
-        }));
-        lblPanduan.addMouseListener(onClick(() -> {
-            if (!(getCurrentWindow() instanceof PanduanFrame)) pindahKe(new PanduanFrame());
-        }));
-        lblDaftarAlat.addMouseListener(onClick(() -> {
-            if (!(getCurrentWindow() instanceof InventarisMahasiswaFrame)) pindahKe(new InventarisMahasiswaFrame());
-        }));
+        if (admin) {
+            // TODO: lblBeranda -> halaman Beranda admin kalau sudah ada
+            // TODO: lblPengajuan -> halaman Pengajuan admin kalau sudah ada
+            // TODO: lblDataAlat -> halaman Data Alat admin kalau sudah ada
+            lblKelolaAkun.addMouseListener(onClick(() -> {
+                if (!(getCurrentWindow() instanceof KelolaAkunFrame)) pindahKe(new KelolaAkunFrame());
+            }));
+        } else {
+            lblBeranda.addMouseListener(onClick(() -> {
+                if (!(getCurrentWindow() instanceof DashboardFrame)) pindahKe(new DashboardFrame());
+            }));
+            lblPanduan.addMouseListener(onClick(() -> {
+                if (!(getCurrentWindow() instanceof PanduanFrame)) pindahKe(new PanduanFrame());
+            }));
+            lblDaftarAlat.addMouseListener(onClick(() -> {
+                if (!(getCurrentWindow() instanceof InventarisMahasiswaFrame)) pindahKe(new InventarisMahasiswaFrame());
+            }));
+        }
 
         buatMenuProfil();
     }
@@ -63,22 +98,7 @@ public class NavbarPanel extends JPanel {
         menuProfil.setBackground(Theme.CREAM);
         menuProfil.setBorder(BorderFactory.createEmptyBorder());
 
-        JMenuItem itemProfile = buatItemMenu("Profile");
-        itemProfile.addActionListener(e -> {
-            menuProfil.setVisible(false);
-            if (!(getCurrentWindow() instanceof ProfileFrame)) pindahKe(new ProfileFrame());
-        });
-
-        JMenuItem itemLogout = buatItemMenu("Logout");
-        itemLogout.addActionListener(e -> {
-            menuProfil.setVisible(false);
-            logout(); // fungsi logout lama
-        });
-
-        menuProfil.add(itemProfile);
-        menuProfil.add(itemLogout);
-
-        // tetap terbuka selama kursor di avatar / menu; tutup setelah keluar dari keduanya
+        // tampilan hover: tetap terbuka selama kursor di avatar / menu; tutup setelah keluar dari keduanya
         MouseAdapter hover = new MouseAdapter() {
             @Override
             public void mouseEntered(MouseEvent e) {
@@ -90,10 +110,28 @@ public class NavbarPanel extends JPanel {
                 timerTutup.restart();
             }
         };
+
+        // "Profile" hanya untuk mahasiswa (halaman riwayat peminjaman)
+        if (!admin) {
+            JMenuItem itemProfile = buatItemMenu("Profile");
+            itemProfile.addActionListener(e -> {
+                menuProfil.setVisible(false);
+                if (!(getCurrentWindow() instanceof ProfileFrame)) pindahKe(new ProfileFrame());
+            });
+            itemProfile.addMouseListener(hover);
+            menuProfil.add(itemProfile);
+        }
+
+        JMenuItem itemLogout = buatItemMenu("Logout");
+        itemLogout.addActionListener(e -> {
+            menuProfil.setVisible(false);
+            logout(); // fungsi logout lama
+        });
+        itemLogout.addMouseListener(hover);
+        menuProfil.add(itemLogout);
+
         avatar.addMouseListener(hover);
         menuProfil.addMouseListener(hover);
-        itemProfile.addMouseListener(hover);
-        itemLogout.addMouseListener(hover);
 
         avatar.addMouseListener(new MouseAdapter() {
             @Override
@@ -165,9 +203,12 @@ public class NavbarPanel extends JPanel {
     public JLabel getLblBeranda() { return lblBeranda; }
     public JLabel getLblPanduan() { return lblPanduan; }
     public JLabel getLblDaftarAlat() { return lblDaftarAlat; }
+    public JLabel getLblPengajuan() { return lblPengajuan; }
+    public JLabel getLblDataAlat() { return lblDataAlat; }
+    public JLabel getLblKelolaAkun() { return lblKelolaAkun; }
     public JComponent getAvatar() { return avatar; }
 
-    /** Menu di header (Beranda / Panduan / Daftar Alat). */
+    /** Menu di header. */
     private static class NavLabel extends JLabel {
         NavLabel(String text) {
             super(text);
