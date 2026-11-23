@@ -429,7 +429,9 @@ public class PengajuanAdminPanel extends JPanel {
     }
 
     // =====================================================================
-    //  POPUP DETAIL PEMINJAMAN
+    //  POPUP DETAIL PEMINJAMAN  (layout menyamping supaya popup tidak tinggi)
+    //    kiri : gambar, nama alat, status
+    //    kanan: nama, tanggal pinjam + kembali (berdampingan), alasan(-alasan)
     // =====================================================================
     private void tampilkanDetail(Pengajuan p) {
         Window pemilik = SwingUtilities.getWindowAncestor(this);
@@ -440,17 +442,20 @@ public class PengajuanAdminPanel extends JPanel {
         dialog.setBackground(new Color(0, 0, 0, 0));
 
         RoundedPanel isi = new RoundedPanel(new BorderLayout(), Color.WHITE, Theme.TITLE_GREEN, 3, 18);
-        isi.setBorder(new EmptyBorder(22, 30, 20, 30));
+        isi.setBorder(new EmptyBorder(20, 28, 18, 28));
 
-        // --- header (tengah): judul, placeholder gambar, nama alat ---
-        JPanel head = new JPanel();
-        head.setOpaque(false);
-        head.setLayout(new BoxLayout(head, BoxLayout.Y_AXIS));
-
+        // ---- judul ----
         JLabel judul = new JLabel("Detail peminjaman");
         judul.setFont(Theme.font(Font.BOLD, 28));
         judul.setForeground(Theme.TITLE_GREEN);
-        judul.setAlignmentX(Component.CENTER_ALIGNMENT);
+        judul.setBorder(new EmptyBorder(0, 0, 14, 0));
+        isi.add(judul, BorderLayout.NORTH);
+
+        // ---- kolom kiri: gambar, nama alat, status ----
+        JPanel kiri = new JPanel();
+        kiri.setOpaque(false);
+        kiri.setLayout(new BoxLayout(kiri, BoxLayout.Y_AXIS));
+        kiri.setPreferredSize(new Dimension(210, 0));
 
         JComponent gambar = new JComponent() {
             @Override
@@ -458,51 +463,74 @@ public class PengajuanAdminPanel extends JPanel {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(FIELD_BG);
-                g2.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 6, 6));
+                g2.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 8, 8));
                 g2.dispose();
             }
         };
-        Dimension ukuranGambar = new Dimension(150, 100);
+        Dimension ukuranGambar = new Dimension(210, 130);
         gambar.setPreferredSize(ukuranGambar);
         gambar.setMaximumSize(ukuranGambar);
         gambar.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JLabel namaAlat = new JLabel(p.namaAlat);
+        JLabel namaAlat = new JLabel(p.namaAlat, SwingConstants.CENTER);
         namaAlat.putClientProperty("html.disable", Boolean.TRUE);
-        namaAlat.setFont(Theme.font(Font.BOLD, 20));
+        namaAlat.setFont(Theme.font(Font.BOLD, 17));
         namaAlat.setForeground(Theme.TITLE_GREEN);
+        namaAlat.setToolTipText(p.namaAlat);
         namaAlat.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        head.add(judul);
-        head.add(Box.createVerticalStrut(12));
-        head.add(gambar);
-        head.add(Box.createVerticalStrut(12));
-        head.add(namaAlat);
-        head.add(Box.createVerticalStrut(14));
-        isi.add(head, BorderLayout.NORTH);
+        StatusPill status = new StatusPill();
+        status.set(p.status);
+        Dimension ukuranStatus = new Dimension(210, 36);
+        status.setPreferredSize(ukuranStatus);
+        status.setMaximumSize(ukuranStatus);
+        status.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // --- form (rata kiri, read-only) ---
-        JPanel form = new JPanel();
-        form.setOpaque(false);
-        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        tambahBaris(form, "Nama", p.namaPeminjam, false);
-        tambahBaris(form, "Tanggal Pinjam", p.tglPinjam, false);
-        tambahBaris(form, "Tanggal Kembali", p.tglKembali, false);
+        kiri.add(gambar);
+        kiri.add(Box.createVerticalStrut(10));
+        kiri.add(namaAlat);
+        kiri.add(Box.createVerticalStrut(10));
+        kiri.add(status);
+
+        // ---- kolom kanan: data (read-only) ----
+        JPanel kanan = new JPanel();
+        kanan.setOpaque(false);
+        kanan.setLayout(new BoxLayout(kanan, BoxLayout.Y_AXIS));
+
+        kanan.add(kolomDetail("Nama", kotakBaca(p.namaPeminjam, false)));
+        kanan.add(Box.createVerticalStrut(8));
+
+        JPanel tanggal = new JPanel(new GridLayout(1, 2, 14, 0));
+        tanggal.setOpaque(false);
+        tanggal.setAlignmentX(Component.LEFT_ALIGNMENT);
+        tanggal.add(kolomDetail("Tanggal Pinjam", kotakBaca(p.tglPinjam, false)));
+        tanggal.add(kolomDetail("Tanggal Kembali", kotakBaca(p.tglKembali, false)));
+        tanggal.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
+        kanan.add(tanggal);
+        kanan.add(Box.createVerticalStrut(8));
+
         String alasanPinjam = p.alasanPeminjaman != null && !p.alasanPeminjaman.trim().isEmpty()
                 ? p.alasanPeminjaman : "-";
-        tambahBaris(form, "Alasan Peminjaman", alasanPinjam, true);
-        tambahBaris(form, "Status", p.status, false);
+        kanan.add(kolomDetail("Alasan Peminjaman", kotakBaca(alasanPinjam, true)));
+
         if (ST_DITOLAK.equals(p.status)) {
             String alasan = p.alasan != null && !p.alasan.trim().isEmpty() ? p.alasan : "-";
-            tambahBaris(form, "Alasan penolakan", alasan, true);
+            kanan.add(Box.createVerticalStrut(8));
+            kanan.add(kolomDetail("Alasan penolakan", kotakBaca(alasan, true)));
         }
-        isi.add(form, BorderLayout.CENTER);
 
+        JPanel tengah = new JPanel(new BorderLayout(24, 0));
+        tengah.setOpaque(false);
+        tengah.add(kiri, BorderLayout.WEST);
+        tengah.add(kanan, BorderLayout.CENTER);
+        isi.add(tengah, BorderLayout.CENTER);
+
+        // ---- bawah: tombol Kembali ----
         OutlineButton kembali = new OutlineButton("Kembali");
         kembali.addActionListener(e -> dialog.dispose());
         JPanel bawah = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         bawah.setOpaque(false);
-        bawah.setBorder(new EmptyBorder(14, 0, 0, 0));
+        bawah.setBorder(new EmptyBorder(12, 0, 0, 0));
         bawah.add(kembali);
         isi.add(bawah, BorderLayout.SOUTH);
 
@@ -510,26 +538,38 @@ public class PengajuanAdminPanel extends JPanel {
         dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(),
                 KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW);
         dialog.pack();
-        dialog.setSize(460, dialog.getHeight());
+        dialog.setSize(780, dialog.getHeight());
         dialog.setLocationRelativeTo(pemilik);
         dialog.setVisible(true); // blocking sampai ditutup
 
         pulihkan.run();
     }
 
-    /** Satu baris form read-only: label tebal + kotak abu-abu berisi teks. */
-    private void tambahBaris(JPanel form, String label, String nilai, boolean banyakBaris) {
+    /** Label tebal + kotak baca-saja ditumpuk vertikal. */
+    private JComponent kolomDetail(String label, JComponent kotak) {
+        JPanel p = new JPanel();
+        p.setOpaque(false);
+        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+
         JLabel l = new JLabel(label);
         l.setFont(Theme.font(Font.BOLD, 16));
         l.setForeground(Theme.TITLE_GREEN);
-        l.setAlignmentX(Component.LEFT_ALIGNMENT);
         l.setBorder(new EmptyBorder(0, 2, 5, 0));
-        form.add(l);
-
-        RoundedPanel kotak = new RoundedPanel(new BorderLayout(), FIELD_BG, null, 0, 8);
-        kotak.setBorder(new EmptyBorder(banyakBaris ? 10 : 0, 12, banyakBaris ? 10 : 0, 12));
+        l.setAlignmentX(Component.LEFT_ALIGNMENT);
         kotak.setAlignmentX(Component.LEFT_ALIGNMENT);
-        int tinggi = banyakBaris ? 76 : 40;
+
+        p.add(l);
+        p.add(kotak);
+        p.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, p.getPreferredSize().height));
+        return p;
+    }
+
+    /** Kotak abu-abu berisi teks baca-saja (satu baris atau beberapa baris). */
+    private JComponent kotakBaca(String nilai, boolean banyakBaris) {
+        RoundedPanel kotak = new RoundedPanel(new BorderLayout(), FIELD_BG, null, 0, 8);
+        kotak.setBorder(new EmptyBorder(banyakBaris ? 8 : 0, 12, banyakBaris ? 8 : 0, 12));
+        int tinggi = banyakBaris ? 64 : 40;
         kotak.setPreferredSize(new Dimension(0, tinggi));
         kotak.setMaximumSize(new Dimension(Integer.MAX_VALUE, tinggi));
 
@@ -551,8 +591,7 @@ public class PengajuanAdminPanel extends JPanel {
             isi.setForeground(TEKS_GELAP);
             kotak.add(isi, BorderLayout.CENTER);
         }
-        form.add(kotak);
-        form.add(Box.createVerticalStrut(10));
+        return kotak;
     }
 
     // =====================================================================
@@ -996,8 +1035,9 @@ public class PengajuanAdminPanel extends JPanel {
             setBorderPainted(false);
             setFocusPainted(false);
             setOpaque(false);
+            setMargin(new Insets(0, 0, 0, 0));   // supaya teks tidak terpotong ("Kem...")
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setPreferredSize(new Dimension(100, 40));
+            setPreferredSize(new Dimension(110, 40));
         }
 
         @Override

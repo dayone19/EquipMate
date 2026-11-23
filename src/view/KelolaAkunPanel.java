@@ -329,7 +329,7 @@ public class KelolaAkunPanel extends JPanel {
     }
 
     // =====================================================================
-    //  POPUP TAMBAH / EDIT AKUN
+    //  POPUP TAMBAH / EDIT AKUN  (layout dua kolom supaya popup tidak tinggi)
     // =====================================================================
     private void bukaFormAkun(Akun lama) {
         final boolean edit = lama != null;
@@ -355,7 +355,7 @@ public class KelolaAkunPanel extends JPanel {
         dialog.setBackground(new Color(0, 0, 0, 0));
 
         RoundedPanel isi = new RoundedPanel(new BorderLayout(), Color.WHITE, Theme.TITLE_GREEN, 3, 18);
-        isi.setBorder(new EmptyBorder(22, 30, 20, 30));
+        isi.setBorder(new EmptyBorder(20, 28, 18, 28));
 
         JLabel judul = new JLabel(edit ? "Edit Akun Mahasiswa" : "Tambah Akun Mahasiswa");
         judul.setFont(Theme.font(Font.BOLD, 28));
@@ -382,33 +382,41 @@ public class KelolaAkunPanel extends JPanel {
             dStatus.setValue(STATUS_NAMA[lama.idStatus]);
         }
 
-        JPanel form = new JPanel();
-        form.setOpaque(false);
-        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        barisForm(form, "NIM", kotakField(fNim, null));
-        barisForm(form, "Nama Lengkap", kotakField(fNama, null));
-        barisForm(form, "Kelas", ukuranField(dKelas));
-        barisForm(form, "Tahun Masuk", kotakField(fTahun, null));
-        barisForm(form, "Kata Sandi", kotakField(fSandi, new EyeIcon(fSandi)));
-        barisForm(form, "Jabatan", ukuranField(dJabatan));
-        if (edit) barisForm(form, "Status", ukuranField(dStatus));
+        // ---- form dua kolom ----
+        JPanel grid = new JPanel(new GridLayout(0, 2, 22, 10));
+        grid.setOpaque(false);
+        grid.add(kolomForm("NIM", kotakField(fNim, null)));
+        grid.add(kolomForm("Nama Lengkap", kotakField(fNama, null)));
+        grid.add(kolomForm("Kelas", ukuranField(dKelas)));
+        grid.add(kolomForm("Tahun Masuk", kotakField(fTahun, null)));
+        grid.add(kolomForm("Kata Sandi", kotakField(fSandi, new EyeIcon(fSandi))));
+        grid.add(kolomForm("Jabatan", ukuranField(dJabatan)));
+        if (edit) {
+            grid.add(kolomForm("Status", ukuranField(dStatus)));
+            JPanel kosong = new JPanel();
+            kosong.setOpaque(false);
+            grid.add(kosong); // pengisi supaya grid genap
+        }
+        isi.add(grid, BorderLayout.CENTER);
 
+        // ---- bawah: pesan error (kiri) + tombol (kanan) ----
         JLabel lblError = new JLabel(" ");
         lblError.setFont(Theme.font(Font.PLAIN, 14));
         lblError.setForeground(new Color(0xD3, 0x2F, 0x2F));
-        lblError.setAlignmentX(Component.LEFT_ALIGNMENT);
-        lblError.setBorder(new EmptyBorder(2, 2, 0, 0));
-        form.add(lblError);
-        isi.add(form, BorderLayout.CENTER);
 
         OutlineButton btnBatal = new OutlineButton("Batal");
         OutlineButton btnSimpan = new OutlineButton("Simpan");
         JPanel tombol = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         tombol.setOpaque(false);
-        tombol.setBorder(new EmptyBorder(10, 0, 0, 0));
         tombol.add(btnBatal);
         tombol.add(btnSimpan);
-        isi.add(tombol, BorderLayout.SOUTH);
+
+        JPanel bawah = new JPanel(new BorderLayout());
+        bawah.setOpaque(false);
+        bawah.setBorder(new EmptyBorder(8, 0, 0, 0));
+        bawah.add(lblError, BorderLayout.WEST);
+        bawah.add(tombol, BorderLayout.EAST);
+        isi.add(bawah, BorderLayout.SOUTH);
 
         btnBatal.addActionListener(e -> dialog.dispose());
         dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(),
@@ -465,7 +473,7 @@ public class KelolaAkunPanel extends JPanel {
 
         dialog.setContentPane(isi);
         dialog.pack();
-        dialog.setSize(500, dialog.getHeight());
+        dialog.setSize(760, dialog.getHeight());
         dialog.setLocationRelativeTo(pemilik);
         dialog.setVisible(true); // blocking sampai ditutup
 
@@ -500,16 +508,22 @@ public class KelolaAkunPanel extends JPanel {
         return 1;
     }
 
-    private void barisForm(JPanel form, String label, JComponent isi) {
+    /** Label + field ditumpuk vertikal, dipakai untuk satu sel di form dua kolom. */
+    private JComponent kolomForm(String label, JComponent isi) {
+        JPanel p = new JPanel();
+        p.setOpaque(false);
+        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+
         JLabel l = new JLabel(label);
         l.setFont(Theme.font(Font.BOLD, 16));
         l.setForeground(Theme.TITLE_GREEN);
-        l.setAlignmentX(Component.LEFT_ALIGNMENT);
         l.setBorder(new EmptyBorder(0, 2, 4, 0));
-        form.add(l);
+        l.setAlignmentX(Component.LEFT_ALIGNMENT);
         isi.setAlignmentX(Component.LEFT_ALIGNMENT);
-        form.add(isi);
-        form.add(Box.createVerticalStrut(8));
+
+        p.add(l);
+        p.add(isi);
+        return p;
     }
 
     private JComponent ukuranField(JComponent c) {
@@ -960,8 +974,9 @@ public class KelolaAkunPanel extends JPanel {
             setBorderPainted(false);
             setFocusPainted(false);
             setOpaque(false);
+            setMargin(new Insets(0, 0, 0, 0));   // supaya teks tidak terpotong ("Simp...")
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setPreferredSize(new Dimension(100, 40));
+            setPreferredSize(new Dimension(110, 40));
         }
 
         @Override
