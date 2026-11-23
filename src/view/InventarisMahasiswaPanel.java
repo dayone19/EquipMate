@@ -1,5 +1,11 @@
 package view;
 
+import model.DetailInventaris;
+import model.Mahasiswa;
+import service.InventarisService;
+import service.PengajuanService;
+import service.SesiPengguna;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
@@ -9,6 +15,7 @@ import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumnModel;
 import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
@@ -27,7 +34,7 @@ import java.util.Locale;
 /**
  * Halaman "Daftar Alat" (inventaris) + popup Form Peminjaman.
  * Navbar dipanggil langsung dari NavbarPanel (file terpisah).
- * Data masih dummy -> lihat isiDataDummy().
+ * Data inventaris dimuat melalui InventarisService.
  */
 public class InventarisMahasiswaPanel extends JPanel {
 
@@ -54,32 +61,47 @@ public class InventarisMahasiswaPanel extends JPanel {
 
     private final List<Alat> semuaAlat = new ArrayList<>();
     private final AlatModel model = new AlatModel();
+    private final InventarisService inventarisService = new InventarisService();
+    private final PengajuanService pengajuanService = new PengajuanService();
     private JTable tabel;
 
     public InventarisMahasiswaPanel() {
         super(new BorderLayout());
         setBackground(Theme.CREAM);
-
-        isiDataDummy();
-
         add(new NavbarPanel(), BorderLayout.NORTH);
         add(buatKonten(), BorderLayout.CENTER);
-
-        model.setData(semuaAlat);
+        muatDataInventaris();
     }
 
-    // =====================================================================
-    //  DATA DUMMY  (nanti diganti dari InventarisService / database)
-    // =====================================================================
-    private void isiDataDummy() {
-        //                 kode      ikon         tahun nama                    kondisi  status           jumlah
-        semuaAlat.add(new Alat("ALT001", "kamera",    2023, "Kamera Canon EOS 2000", "Baik",  "Tersedia",       10));
-        semuaAlat.add(new Alat("ALT002", "laptop",    2023, "Laptop ASUS Vivobook",  "Baik",  "Dipinjam",        5));
-        semuaAlat.add(new Alat("ALT003", "proyektor", 2023, "Proyektor EPSON",       "Baik",  "Diajukan",        3));
-        semuaAlat.add(new Alat("ALT004", "laptop",    2023, "Laptop ASUS Vivobook",  "Rusak", "Tidak Tersedia",  0));
+    private void muatDataInventaris() {
+        new SwingWorker<List<Alat>, Void>() {
+            @Override protected List<Alat> doInBackground() {
+                List<Alat> hasil = new ArrayList<>();
+                for (DetailInventaris unit : inventarisService.getDaftarUnit()) {
+                    String nama = unit.getNamaUnit() == null || unit.getNamaUnit().isBlank()
+                            ? unit.getBarang().getNama() : unit.getNamaUnit();
+                    hasil.add(new Alat(unit.getIdUnit(), unit.getKodeInventaris(), ikonUntuk(nama), unit.getBarang().getTahunMasuk(),
+                            nama, unit.getKondisi().getJenisKondisi(), unit.getStatusBarang().getStatusBarang(),
+                            unit.isTersedia() ? 1 : 0, GambarInventaris.decode(unit.getGambar())));
+                }
+                return hasil;
+            }
+            @Override protected void done() {
+                try { semuaAlat.clear(); semuaAlat.addAll(get()); filter(""); }
+                catch (Exception e) {
+                    JOptionPane.showMessageDialog(InventarisMahasiswaPanel.this,
+                            "Data inventaris tidak dapat dimuat. Periksa koneksi database.", "Kesalahan", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
     }
 
-    // =====================================================================
+    private static String ikonUntuk(String nama) {
+        String n = nama.toLowerCase(Locale.ROOT);
+        if (n.contains("kamera")) return "kamera";
+        if (n.contains("proyektor")) return "proyektor";
+        return "laptop";
+    }
     //  LAYOUT HALAMAN
     // =====================================================================
     private JComponent buatKonten() {
@@ -281,7 +303,11 @@ public class InventarisMahasiswaPanel extends JPanel {
         kolom.add(Box.createVerticalStrut(22));
 
         // field
+        Mahasiswa mahasiswa = SesiPengguna.getPengguna() instanceof Mahasiswa
+                ? (Mahasiswa) SesiPengguna.getPengguna() : null;
         HintField fNama = new HintField("masukkan nama", Theme.font(Font.PLAIN, 16));
+        if (mahasiswa != null) fNama.setText(mahasiswa.getNamaLengkap());
+        fNama.setEditable(false);
         HintField fPinjam = new HintField("masukkan tanggal", Theme.font(Font.PLAIN, 16));
         HintField fKembali = new HintField("masukkan tanggal", Theme.font(Font.PLAIN, 16));
         HintTextArea fAlasan = new HintTextArea("Contoh: Dipakai untuk tugas praktikum Jaringan Komputer");
@@ -350,11 +376,29 @@ public class InventarisMahasiswaPanel extends JPanel {
             } else if (alasan.isEmpty()) {
                 lblError.setText("Alasan peminjaman wajib diisi.");
             } else {
-                // TODO: panggil PengajuanService di sini untuk simpan pengajuan (termasuk alasan) ke database
-                dialog.dispose();
-                JOptionPane.showMessageDialog(pemilik,
-                        "Pengajuan peminjaman " + alat.nama + " berhasil diajukan.",
-                        "Berhasil", JOptionPane.INFORMATION_MESSAGE);
+                if (mahasiswa == null) {
+                    lblError.setText("Sesi mahasiswa tidak ditemukan. Silakan login kembali.");
+                    return;
+                }
+                btnAjukan.setEnabled(false);
+                new SwingWorker<Integer, Void>() {
+                    @Override protected Integer doInBackground() {
+                        return pengajuanService.ajukan(mahasiswa, alat.idUnit, pinjam, kembali, alasan);
+                    }
+                    @Override protected void done() {
+                        btnAjukan.setEnabled(true);
+                        try {
+                            int id = get();
+                            dialog.dispose();
+                            muatDataInventaris();
+                            JOptionPane.showMessageDialog(pemilik, "Pengajuan #" + id + " berhasil dikirim dan menunggu persetujuan.",
+                                    "Berhasil", JOptionPane.INFORMATION_MESSAGE);
+                        } catch (Exception ex) {
+                            Throwable cause = ex.getCause() == null ? ex : ex.getCause();
+                            lblError.setText(cause.getMessage() == null ? "Pengajuan gagal disimpan." : cause.getMessage());
+                        }
+                    }
+                }.execute();
             }
         });
 
@@ -593,9 +637,11 @@ public class InventarisMahasiswaPanel extends JPanel {
     /** Satu baris alat (dummy). Nanti bisa diganti gabungan BarangInventaris + DetailInventaris. */
     private static class Alat {
         final String kode, ikon, nama, kondisi, status;
-        final int tahun, jumlah;
+        final int idUnit, tahun, jumlah;
+        final BufferedImage gambar;
 
-        Alat(String kode, String ikon, int tahun, String nama, String kondisi, String status, int jumlah) {
+        Alat(int idUnit, String kode, String ikon, int tahun, String nama, String kondisi, String status, int jumlah, BufferedImage gambar) {
+            this.idUnit = idUnit;
             this.kode = kode;
             this.ikon = ikon;
             this.tahun = tahun;
@@ -603,6 +649,7 @@ public class InventarisMahasiswaPanel extends JPanel {
             this.kondisi = kondisi;
             this.status = status;
             this.jumlah = jumlah;
+            this.gambar = gambar;
         }
     }
 
@@ -663,6 +710,7 @@ public class InventarisMahasiswaPanel extends JPanel {
                     return teks(a.kode, Font.PLAIN, 16);
                 case 1:
                     ikon.jenis = a.ikon;
+                    ikon.gambar = a.gambar;
                     return ikon;
                 case 2:
                     return teks(String.valueOf(a.tahun), Font.PLAIN, 16);
@@ -742,12 +790,22 @@ public class InventarisMahasiswaPanel extends JPanel {
 
     private static class IconCell extends JComponent {
         String jenis = "";
+        BufferedImage gambar;
 
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            gambarIkon(g2, jenis, (getWidth() - 96) / 2, (getHeight() - 68) / 2, 96, 68);
+            int x = (getWidth() - 96) / 2, y = (getHeight() - 68) / 2;
+            if (gambar != null) {
+                double scale = Math.min(96.0 / gambar.getWidth(), 68.0 / gambar.getHeight());
+                int w = Math.max(1, (int) Math.round(gambar.getWidth() * scale));
+                int h = Math.max(1, (int) Math.round(gambar.getHeight() * scale));
+                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                g2.drawImage(gambar, (getWidth() - w) / 2, (getHeight() - h) / 2, w, h, this);
+            } else {
+                gambarIkon(g2, jenis, x, y, 96, 68);
+            }
             g2.dispose();
         }
     }

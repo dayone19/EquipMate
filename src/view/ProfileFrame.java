@@ -667,8 +667,4 @@ public class ProfileFrame extends JFrame {
             g2.dispose();
         }
     }
-
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new ProfileFrame().setVisible(true));
-    }
 }

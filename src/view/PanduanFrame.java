@@ -299,9 +299,4 @@ public class PanduanFrame extends JFrame {
             g2.drawString(text, (float) (cx - w / 2), baseline);
         }
     }
-
-    // ================= MAIN SEMENTARA (kalau mau liat design nya, klik segitiga hijau di sebelah line 303) =================
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new PanduanFrame().setVisible(true));
-    }
 }

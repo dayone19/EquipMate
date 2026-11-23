@@ -16,7 +16,7 @@ import java.awt.geom.Ellipse2D;
  * Navbar bersama.
  *  - new NavbarPanel()      -> otomatis: admin jika akun yang login admin, selain itu mahasiswa
  *                              (jadi DashboardFrame / ProfileFrame tidak perlu diubah)
- *  - new NavbarPanel(true)  -> navbar admin: Beranda, Pengajuan, Data Alat, Kelola Akun, profil (Logout)
+ *  - new NavbarPanel(true)  -> navbar admin: Beranda, Pengajuan, Data Alat, Pengembalian, Kelola Akun, profil (Logout)
  *  - new NavbarPanel(false) -> navbar mahasiswa: Beranda, Panduan, Daftar Alat, profil (Profile + Logout)
  */
 public class NavbarPanel extends JPanel {
@@ -31,6 +31,7 @@ public class NavbarPanel extends JPanel {
     private final NavLabel lblPengajuan = new NavLabel("Pengajuan");
     private final NavLabel lblDataAlat = new NavLabel("Data Alat");
     private final NavLabel lblKelolaAkun = new NavLabel("Kelola Akun");
+    private final NavLabel lblPengembalian = new NavLabel("Pengembalian");
 
     private final AvatarIcon avatar = new AvatarIcon();
     private final AuthService authService = new AuthService();
@@ -42,7 +43,7 @@ public class NavbarPanel extends JPanel {
     /**
      * Diingat selama aplikasi berjalan: true setelah navbar admin pernah dipakai.
      * Dipakai kalau tidak ada sesi login (mis. frame dijalankan langsung dari IntelliJ), supaya
-     * halaman bersama seperti DashboardFrame tetap menampilkan navbar admin setelah admin klik Beranda.
+     * halaman bersama tetap menampilkan navbar admin setelah admin klik Beranda.
      */
     private static boolean sesiAdmin = false;
 
@@ -89,21 +90,20 @@ public class NavbarPanel extends JPanel {
             nav.add(lblBeranda, gbc);
             nav.add(lblPengajuan, gbc);
             nav.add(lblDataAlat, gbc);
+            nav.add(lblPengembalian, gbc);
             nav.add(lblKelolaAkun, gbc);
         } else {
             nav.add(lblBeranda, gbc);
             nav.add(lblPanduan, gbc);
             nav.add(lblDaftarAlat, gbc);
         }
-        // Ikon profil + dropdown (Profile / Logout) sementara hanya untuk mahasiswa.
-        // TODO: aktifkan lagi untuk admin (dropdown Logout) kalau sudah diputuskan.
-        if (!admin) nav.add(avatar, gbc);
+        nav.add(avatar, gbc);
         add(nav, BorderLayout.EAST);
 
         // ===== Perpindahan halaman =====
-        // Beranda: admin dan mahasiswa memakai DashboardFrame yang sama
         lblBeranda.addMouseListener(onClick(() -> {
-            if (!(getCurrentWindow() instanceof DashboardFrame)) pindahKe(new DashboardFrame());
+            if (admin && !(getCurrentWindow() instanceof AdminDashboardFrame)) pindahKe(new AdminDashboardFrame());
+            else if (!admin && !(getCurrentWindow() instanceof MahasiswaDashboardFrame)) pindahKe(new MahasiswaDashboardFrame());
         }));
         if (admin) {
             lblPengajuan.addMouseListener(onClick(() -> {
@@ -111,6 +111,9 @@ public class NavbarPanel extends JPanel {
             }));
             lblDataAlat.addMouseListener(onClick(() -> {
                 if (!(getCurrentWindow() instanceof DataAlatAdminFrame)) pindahKe(new DataAlatAdminFrame());
+            }));
+            lblPengembalian.addMouseListener(onClick(() -> {
+                if (!(getCurrentWindow() instanceof PengembalianFrame)) pindahKe(new PengembalianFrame());
             }));
             lblKelolaAkun.addMouseListener(onClick(() -> {
                 if (!(getCurrentWindow() instanceof KelolaAkunFrame)) pindahKe(new KelolaAkunFrame());
@@ -124,7 +127,7 @@ public class NavbarPanel extends JPanel {
             }));
         }
 
-        if (!admin) buatMenuProfil();
+        buatMenuProfil();
     }
 
     // ===== Dropdown Profile / Logout (hover) =====

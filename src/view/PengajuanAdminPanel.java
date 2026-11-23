@@ -1,5 +1,12 @@
 package view;
 
+import model.Admin;
+import model.DetailPengajuan;
+import model.PengajuanPeminjaman;
+import service.PeminjamanService;
+import service.PengajuanService;
+import service.SesiPengguna;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
@@ -19,6 +26,7 @@ import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.time.format.DateTimeFormatter;
 import java.util.function.Consumer;
 
 /**
@@ -27,8 +35,7 @@ import java.util.function.Consumer;
  *  - Status lainnya   -> tombol Lihat detail (popup Detail peminjaman)
  * Navbar memakai NavbarPanel(true) (mode admin).
  *
- * Data masih DUMMY (muatDataDummy). Setuju / Tolak baru mengubah daftar di memori.
- * Cari "TODO" untuk titik sambung ke database / service.
+ * Data dan keputusan pengajuan dikelola melalui service dan database.
  */
 public class PengajuanAdminPanel extends JPanel {
 
@@ -65,6 +72,8 @@ public class PengajuanAdminPanel extends JPanel {
 
     private final List<Pengajuan> semua = new ArrayList<>();
     private final PengajuanModel model = new PengajuanModel();
+    private final PengajuanService pengajuanService = new PengajuanService();
+    private final PeminjamanService peminjamanService = new PeminjamanService();
     private JTable tabel;
     private String filterStatus = SEMUA_STATUS;
     private String kataKunci = "";
@@ -73,32 +82,38 @@ public class PengajuanAdminPanel extends JPanel {
         super(new BorderLayout());
         setBackground(Theme.CREAM);
 
-        muatDataDummy();
-
         add(new NavbarPanel(true), BorderLayout.NORTH); // navbar admin
         add(buatKonten(), BorderLayout.CENTER);
-
-        terapkanFilter();
+        refreshData();
     }
 
     // =====================================================================
     //  DATA DUMMY (dari contoh desain)
-    //  TODO: ganti dengan data pengajuan_peminjaman + detail_pengajuan + users + barang_inventaris
+    //  Data pengajuan dimuat dari database melalui PengajuanService.
     // =====================================================================
-    private void muatDataDummy() {
-        semua.add(new Pengajuan("3/11/2026", "Naydila Chairunisa Rambe", "Kamera Canon EOS 2000",
-                "3/11/2026", "5/11/2026", ST_MENUNGGU,
-                "Untuk dokumentasi acara seminar jurusan tanggal 3-5 November.", null));
-        semua.add(new Pengajuan("2/11/2026", "Zerlina Adelide Aqila", "Laptop ASUS Vivobook",
-                "2/11/2026", "4/11/2026", ST_DITOLAK,
-                "Pengen dipake buat main game aja sih.",
-                "Gaboleh dipinjam!!!! kalo mau beli sendiri."));
-        semua.add(new Pengajuan("3/11/2026", "Naydila Chairunisa Rambe", "Kamera Canon EOS 2000",
-                "3/11/2026", "5/11/2026", ST_DISETUJUI,
-                "Untuk dokumentasi acara seminar jurusan tanggal 3-5 November.", null));
-        semua.add(new Pengajuan("2/11/2026", "Zerlina Adelide Aqila", "Laptop ASUS Vivobook",
-                "2/11/2026", "4/11/2026", ST_DIPINJAM,
-                "Dipakai untuk tugas praktikum Rekayasa Perangkat Lunak.", null));
+    private void muatDataDatabase() {
+        new SwingWorker<List<Pengajuan>, Void>() {
+            @Override protected List<Pengajuan> doInBackground() {
+                List<Pengajuan> rows = new ArrayList<>();
+                DateTimeFormatter fmt = DateTimeFormatter.ofPattern("d/M/uuuu");
+                for (PengajuanPeminjaman p : pengajuanService.getDaftarPengajuan()) {
+                    List<String> namaUnit = new ArrayList<>();
+                    for (DetailPengajuan detail : p.getDaftarDetail()) {
+                        if (detail.getUnit() != null) namaUnit.add(detail.getUnit().getNamaUnit());
+                    }
+                    rows.add(new Pengajuan(p.getIdPengajuan(), p.getTanggalPengajuan().format(fmt),
+                            p.getMahasiswa().getNamaLengkap(), namaUnit.isEmpty() ? "-" : String.join(", ", namaUnit),
+                            p.getTanggalRencanaPinjam().format(fmt), p.getTanggalRencanaKembali().format(fmt),
+                            p.getStatus().getNamaStatus(), p.getAlasanPengajuan(), p.getAlasanPenolakan()));
+                }
+                return rows;
+            }
+            @Override protected void done() {
+                try { semua.clear(); semua.addAll(get()); terapkanFilter(); }
+                catch (Exception e) { JOptionPane.showMessageDialog(PengajuanAdminPanel.this,
+                        "Daftar pengajuan tidak dapat dimuat. Periksa koneksi database.", "Kesalahan", JOptionPane.ERROR_MESSAGE); }
+            }
+        }.execute();
     }
 
     // =====================================================================
@@ -304,9 +319,8 @@ public class PengajuanAdminPanel extends JPanel {
         model.setData(hasil);
     }
 
-    /** TODO: muat ulang data pengajuan dari database. Untuk sekarang hanya menggambar ulang tabel. */
     private void refreshData() {
-        terapkanFilter();
+        muatDataDatabase();
     }
 
     private void setujui(Pengajuan p) {
@@ -314,9 +328,38 @@ public class PengajuanAdminPanel extends JPanel {
                 "Setujui pengajuan " + p.namaAlat + " dari " + p.namaPeminjam + "?", "Setujui Pengajuan",
                 JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
         if (pilihan != JOptionPane.YES_OPTION) return;
-        // TODO: update status pengajuan di database lewat PengajuanService
-        p.status = ST_DISETUJUI;
-        terapkanFilter();
+        prosesKeputusan(p, null, true, null);
+    }
+
+    private void prosesKeputusan(Pengajuan p, String alasan, boolean setuju, JLabel errorLabel) {
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() {
+                Admin admin = adminAktif();
+                if (setuju) peminjamanService.setujui(p.id, admin);
+                else peminjamanService.tolak(p.id, admin, alasan);
+                return null;
+            }
+            @Override protected void done() {
+                try { get(); refreshData(); }
+                catch (Exception ex) {
+                    String pesan = pesanGalat(ex);
+                    if (errorLabel != null) errorLabel.setText(pesan);
+                    else JOptionPane.showMessageDialog(PengajuanAdminPanel.this, pesan, "Pengajuan gagal diproses", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private static Admin adminAktif() {
+        if (!(SesiPengguna.getPengguna() instanceof Admin)) throw new IllegalArgumentException("Sesi admin tidak ditemukan. Silakan login kembali.");
+        return (Admin) SesiPengguna.getPengguna();
+    }
+
+    private static String pesanGalat(Exception e) {
+        Throwable cause = e.getCause() == null ? e : e.getCause();
+        while (cause.getCause() != null && cause instanceof java.util.concurrent.ExecutionException) cause = cause.getCause();
+        String pesan = cause.getMessage();
+        return pesan == null || pesan.isBlank() ? "Terjadi kesalahan saat memproses pengajuan." : pesan;
     }
 
     // =====================================================================
@@ -407,11 +450,18 @@ public class PengajuanAdminPanel extends JPanel {
                 lblError.setText("Alasan penolakan wajib diisi.");
                 return;
             }
-            // TODO: simpan status Ditolak + alasan ke database lewat PengajuanService
-            p.status = ST_DITOLAK;
-            p.alasan = alasan;
-            dialog.dispose();
-            terapkanFilter();
+            btnTolak.setEnabled(false);
+            new SwingWorker<Void, Void>() {
+                @Override protected Void doInBackground() {
+                    Admin admin = adminAktif();
+                    peminjamanService.tolak(p.id, admin, alasan);
+                    return null;
+                }
+                @Override protected void done() {
+                    try { get(); dialog.dispose(); refreshData(); }
+                    catch (Exception ex) { btnTolak.setEnabled(true); lblError.setText(pesanGalat(ex)); }
+                }
+            }.execute();
         });
 
         dialog.setContentPane(isi);
@@ -599,12 +649,14 @@ public class PengajuanAdminPanel extends JPanel {
     // =====================================================================
     /** Satu pengajuan peminjaman (dummy). */
     private static class Pengajuan {
+        final int id;
         final String tglPengajuan, namaPeminjam, namaAlat, tglPinjam, tglKembali, alasanPeminjaman;
         String status, alasan;
 
-        Pengajuan(String tglPengajuan, String namaPeminjam, String namaAlat,
+        Pengajuan(int id, String tglPengajuan, String namaPeminjam, String namaAlat,
                   String tglPinjam, String tglKembali, String status,
                   String alasanPeminjaman, String alasan) {
+            this.id = id;
             this.tglPengajuan = tglPengajuan;
             this.namaPeminjam = namaPeminjam;
             this.namaAlat = namaAlat;

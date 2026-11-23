@@ -20,11 +20,6 @@ public abstract class User {
         this.status = status;
     }
 
-    // Buat mengecek Password tidak null dan sesuai dengan passwordnya
-    public boolean cekKataSandi(String input) {
-        return kataSandi != null && kataSandi.equals(input);
-    }
-
     // Akun bisa melakukan login kalo misal akunnya itu sudah aktif
     public boolean isAktif() {
         return status != null && "Aktif".equalsIgnoreCase(status.getNamaStatus());

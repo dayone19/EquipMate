@@ -1,5 +1,8 @@
 package view;
 
+import model.DetailInventaris;
+import service.InventarisService;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
@@ -10,6 +13,7 @@ import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumnModel;
 import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
@@ -26,7 +30,6 @@ import java.util.function.Consumer;
  * Navbar memakai NavbarPanel(true) (mode admin).
  *
  * Data masih DUMMY (muatDataDummy). Tambah / Edit / Hapus baru mengubah daftar di memori.
- * Gambar alat masih PLACEHOLDER (kotak abu-abu kosong).
  * Cari "TODO" untuk titik sambung ke database / InventarisService.
  */
 public class DataAlatAdminPanel extends JPanel {
@@ -55,6 +58,7 @@ public class DataAlatAdminPanel extends JPanel {
 
     private final List<Alat> semuaAlat = new ArrayList<>();
     private final AlatModel model = new AlatModel();
+    private final InventarisService inventarisService = new InventarisService();
     private JTable tabel;
     private String kataKunci = "";
 
@@ -62,27 +66,35 @@ public class DataAlatAdminPanel extends JPanel {
         super(new BorderLayout());
         setBackground(Theme.CREAM);
 
-        muatDataDummy();
+
 
         add(new NavbarPanel(true), BorderLayout.NORTH); // navbar admin
         add(buatKonten(), BorderLayout.CENTER);
 
-        terapkanFilter();
+        muatDataInventaris();
     }
 
     // =====================================================================
     //  DATA DUMMY (dari contoh desain)
     //  TODO: ganti dengan data barang_inventaris + detail_inventaris + kondisi_barang + status_barang
     // =====================================================================
-    private void muatDataDummy() {
-        //                          kode      ikon         tahun nama                    kondisi  status           jumlah
-        semuaAlat.add(new Alat("ALT001", "kamera",    2023, "Kamera Canon EOS 2000", "Baik",  "Tersedia",       10));
-        semuaAlat.add(new Alat("ALT002", "laptop",    2023, "Laptop ASUS Vivobook",  "Baik",  "Dipinjam",        5));
-        semuaAlat.add(new Alat("ALT003", "proyektor", 2023, "Proyektor EPSON",       "Baik",  "Diajukan",        3));
-        semuaAlat.add(new Alat("ALT004", "laptop",    2023, "Laptop ASUS Vivobook",  "Rusak", "Tidak Tersedia",  1));
+    private void muatDataInventaris() {
+        new SwingWorker<List<Alat>, Void>() {
+            @Override protected List<Alat> doInBackground() {
+                List<Alat> hasil = new ArrayList<>();
+                for (DetailInventaris unit : inventarisService.getDaftarUnit()) {
+                    String nama = unit.getNamaUnit() == null || unit.getNamaUnit().isBlank() ? unit.getBarang().getNama() : unit.getNamaUnit();
+                    hasil.add(new Alat(unit.getKodeInventaris(), ikonDariNama(nama), unit.getBarang().getTahunMasuk(), nama,
+                            unit.getKondisi().getJenisKondisi(), unit.getStatusBarang().getStatusBarang(), 1, GambarInventaris.decode(unit.getGambar())));
+                }
+                return hasil;
+            }
+            @Override protected void done() {
+                try { semuaAlat.clear(); semuaAlat.addAll(get()); terapkanFilter(); }
+                catch (Exception e) { JOptionPane.showMessageDialog(DataAlatAdminPanel.this, "Data inventaris tidak dapat dimuat. Periksa koneksi database.", "Kesalahan", JOptionPane.ERROR_MESSAGE); }
+            }
+        }.execute();
     }
-
-    // =====================================================================
     //  LAYOUT HALAMAN
     // =====================================================================
     private JComponent buatKonten() {
@@ -304,7 +316,7 @@ public class DataAlatAdminPanel extends JPanel {
         RoundedPanel isi = new RoundedPanel(new BorderLayout(), Color.WHITE, Theme.TITLE_GREEN, 3, 18);
         isi.setBorder(new EmptyBorder(20, 30, 18, 30));
 
-        // --- header (tengah): judul + placeholder gambar ---
+        // --- header (tengah): judul + gambar ---
         JPanel head = new JPanel();
         head.setOpaque(false);
         head.setLayout(new BoxLayout(head, BoxLayout.Y_AXIS));
@@ -314,7 +326,7 @@ public class DataAlatAdminPanel extends JPanel {
         judul.setForeground(Theme.TITLE_GREEN);
         judul.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // placeholder gambar (kotak abu-abu kosong); nanti diganti foto alat
+        final String ikonAwal = edit ? lama.ikon : "umum";
         JComponent gambar = new JComponent() {
             @Override
             protected void paintComponent(Graphics g) {
@@ -322,6 +334,7 @@ public class DataAlatAdminPanel extends JPanel {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(FIELD_BG);
                 g2.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 8, 8));
+                gambarIkon(g2, ikonAwal, (getWidth() - 90) / 2, (getHeight() - 64) / 2, 90, 64);
                 g2.dispose();
             }
         };
@@ -446,7 +459,6 @@ public class DataAlatAdminPanel extends JPanel {
         return "Baik".equals(kondisi) && jumlah > 0 ? "Tersedia" : "Tidak Tersedia";
     }
 
-    /** Jenis gambar (belum dipakai untuk tampilan, gambar masih placeholder). */
     private static String ikonDariNama(String nama) {
         String n = nama.toLowerCase();
         if (n.contains("kamera")) return "kamera";
@@ -483,12 +495,17 @@ public class DataAlatAdminPanel extends JPanel {
     // =====================================================================
     //  MODEL DATA
     // =====================================================================
-    /** Satu baris alat (dummy). */
+    /** Satu baris unit inventaris dari database. */
     private static class Alat {
         String kode, ikon, nama, kondisi, status;
         int tahun, jumlah;
+        BufferedImage gambar;
 
         Alat(String kode, String ikon, int tahun, String nama, String kondisi, String status, int jumlah) {
+            this(kode, ikon, tahun, nama, kondisi, status, jumlah, null);
+        }
+
+        Alat(String kode, String ikon, int tahun, String nama, String kondisi, String status, int jumlah, BufferedImage gambar) {
             this.kode = kode;
             this.ikon = ikon;
             this.tahun = tahun;
@@ -496,6 +513,7 @@ public class DataAlatAdminPanel extends JPanel {
             this.kondisi = kondisi;
             this.status = status;
             this.jumlah = jumlah;
+            this.gambar = gambar;
         }
     }
 
@@ -564,7 +582,10 @@ public class DataAlatAdminPanel extends JPanel {
             Alat a = (Alat) v;
             switch (col) {
                 case 0: return teks(a.kode, Font.PLAIN, 16);
-                case 1: return ikon; // placeholder gambar
+                case 1:
+                    ikon.jenis = a.ikon;
+                    ikon.gambar = a.gambar;
+                    return ikon;
                 case 2: return teks(String.valueOf(a.tahun), Font.PLAIN, 16);
                 case 3: return teks(a.nama, Font.BOLD, 16);
                 case 4:
@@ -614,15 +635,23 @@ public class DataAlatAdminPanel extends JPanel {
         }
     }
 
-    /** Placeholder gambar alat di tabel (kotak abu-abu kosong). Nanti diganti foto alat. */
     private static class IconCell extends JComponent {
+        String jenis = "";
+        BufferedImage gambar;
+
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            int w = 96, h = 68;
-            g2.setColor(FIELD_BG);
-            g2.fill(new RoundRectangle2D.Double((getWidth() - w) / 2.0, (getHeight() - h) / 2.0, w, h, 8, 8));
+            if (gambar != null) {
+                double scale = Math.min(96.0 / gambar.getWidth(), 68.0 / gambar.getHeight());
+                int w = Math.max(1, (int) Math.round(gambar.getWidth() * scale));
+                int h = Math.max(1, (int) Math.round(gambar.getHeight() * scale));
+                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                g2.drawImage(gambar, (getWidth() - w) / 2, (getHeight() - h) / 2, w, h, this);
+            } else {
+                gambarIkon(g2, jenis, (getWidth() - 96) / 2, (getHeight() - 68) / 2, 96, 68);
+            }
             g2.dispose();
         }
     }
@@ -668,6 +697,73 @@ public class DataAlatAdminPanel extends JPanel {
             g2.drawLine((int) Math.round(dx - 2), (int) Math.round(cy), (int) Math.round(dx - 2), (int) Math.round(cy + 6));
             g2.drawLine((int) Math.round(dx + 2), (int) Math.round(cy), (int) Math.round(dx + 2), (int) Math.round(cy + 6));
             g2.dispose();
+        }
+    }
+
+    // =====================================================================
+    //  GAMBAR ALAT (placeholder digambar manual, sama seperti Daftar Alat mahasiswa)
+    //  Kalau nanti sudah ada foto, ganti isi method ini dengan g.drawImage(...)
+    // =====================================================================
+    private static void gambarIkon(Graphics2D g, String jenis, int x, int y, int w, int h) {
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        switch (jenis) {
+            case "kamera": {
+                g.setColor(new Color(0x3C3C3C));
+                g.fill(new RoundRectangle2D.Double(x + w * 0.04, y + h * 0.22, w * 0.92, h * 0.68, 12, 12));
+                g.setColor(new Color(0xB9BDC2));
+                g.fill(new RoundRectangle2D.Double(x + w * 0.04, y + h * 0.22, w * 0.92, h * 0.20, 10, 10));
+                g.fill(new RoundRectangle2D.Double(x + w * 0.14, y + h * 0.08, w * 0.22, h * 0.18, 4, 4));
+                double cx = x + w * 0.5, cy = y + h * 0.60;
+                g.setColor(new Color(0x9AA0A6));
+                g.fill(new Ellipse2D.Double(cx - h * 0.34, cy - h * 0.34, h * 0.68, h * 0.68));
+                g.setColor(new Color(0x2A2A2A));
+                g.fill(new Ellipse2D.Double(cx - h * 0.24, cy - h * 0.24, h * 0.48, h * 0.48));
+                g.setColor(new Color(0x5F7FA8));
+                g.fill(new Ellipse2D.Double(cx - h * 0.11, cy - h * 0.11, h * 0.22, h * 0.22));
+                break;
+            }
+            case "proyektor": {
+                g.setColor(new Color(0x7B91B3));
+                g.fill(new RoundRectangle2D.Double(x + w * 0.04, y + h * 0.20, w * 0.92, h * 0.62, 16, 16));
+                double cx = x + w * 0.28, cy = y + h * 0.51;
+                g.setColor(new Color(0xEAF0F7));
+                g.fill(new Ellipse2D.Double(cx - h * 0.27, cy - h * 0.27, h * 0.54, h * 0.54));
+                g.setColor(new Color(0x1F4E8C));
+                g.fill(new Ellipse2D.Double(cx - h * 0.17, cy - h * 0.17, h * 0.34, h * 0.34));
+                g.setColor(new Color(0xDDE6F2));
+                g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                for (double fy : new double[]{0.36, 0.50, 0.64}) {
+                    g.drawLine((int) (x + w * 0.62), (int) (y + h * fy), (int) (x + w * 0.86), (int) (y + h * fy));
+                }
+                break;
+            }
+            case "laptop": {
+                g.setColor(new Color(0xBFD8F2));
+                g.fill(new RoundRectangle2D.Double(x + w * 0.12, y + h * 0.04, w * 0.76, h * 0.70, 8, 8));
+                g.setColor(new Color(0x6B7C93));
+                g.setStroke(new BasicStroke(2f));
+                g.draw(new RoundRectangle2D.Double(x + w * 0.12, y + h * 0.04, w * 0.76, h * 0.70, 8, 8));
+                Path2D base = new Path2D.Double();
+                base.moveTo(x + w * 0.04, y + h * 0.78);
+                base.lineTo(x + w * 0.96, y + h * 0.78);
+                base.lineTo(x + w * 0.88, y + h * 0.94);
+                base.lineTo(x + w * 0.12, y + h * 0.94);
+                base.closePath();
+                g.setColor(new Color(0xC7CDD6));
+                g.fill(base);
+                g.setColor(new Color(0x8A93A0));
+                g.draw(base);
+                break;
+            }
+            default: { // alat umum: kotak netral
+                g.setColor(new Color(0xD9DDD0));
+                g.fill(new RoundRectangle2D.Double(x + w * 0.22, y + h * 0.14, w * 0.56, h * 0.72, 10, 10));
+                g.setColor(new Color(0x9AA58A));
+                g.setStroke(new BasicStroke(2f));
+                g.draw(new RoundRectangle2D.Double(x + w * 0.22, y + h * 0.14, w * 0.56, h * 0.72, 10, 10));
+                g.fill(new Ellipse2D.Double(x + w * 0.5 - 5, y + h * 0.5 - 5, 10, 10));
+                break;
+            }
         }
     }
 
@@ -875,9 +971,8 @@ public class DataAlatAdminPanel extends JPanel {
             setBorderPainted(false);
             setFocusPainted(false);
             setOpaque(false);
-            setMargin(new Insets(0, 0, 0, 0));   // supaya teks tidak terpotong
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setPreferredSize(new Dimension(110, 40));
+            setPreferredSize(new Dimension(100, 40));
         }
 
         @Override

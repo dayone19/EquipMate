@@ -1,5 +1,9 @@
 package view;
 
+import model.DetailInventaris;
+import model.Admin;
+import service.InventarisService;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -8,13 +12,14 @@ import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.io.InputStream;
 import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Beranda (dipakai mahasiswa dan admin -- isinya sama).
- * Navbar memakai NavbarPanel.java yang sama dengan halaman lain:
- * navbar mahasiswa atau admin dipilih otomatis oleh NavbarPanel.
+ * Komponen dasar dashboard untuk frame AdminDashboardFrame dan MahasiswaDashboardFrame.
  */
 public class DashboardFrame extends JFrame {
+    private final boolean dashboardAdmin;
 
     // ================= WARNA =================
 
@@ -57,24 +62,15 @@ public class DashboardFrame extends JFrame {
 
     // ================= DATA DUMMY =================
 
-    private final String[][] dummyPinjaman = {
-            {"Laptop ASUS", "KOM C 2025", "8 November 2026"},
-            {"Kamera Canon", "KOM A 2026", "7 November 2026"},
-            {"Proyektor Epson", "KOM B 2024", "6 November 2026"},
-            {"Proyektor Epson", "KOM B 2024", "6 November 2026"},
-            {"Mikrofon Wireless", "KOM A 2025", "9 November 2026"},
-            {"Tripod Kamera", "KOM B 2025", "10 November 2026"},
-            {"Laptop Lenovo", "KOM C 2024", "11 November 2026"},
-            {"Speaker Portable", "KOM A 2024", "12 November 2026"},
-            {"Keyboard Logitech", "KOM C 2025", "13 November 2026"}
-    };
+    private final InventarisService inventarisService = new InventarisService();
+    private final List<String[]> daftarUnit = new ArrayList<>();
 
 
     // ================= STATISTIK =================
 
-    private final JLabel lblTersedia = numberLabel("25");
-    private final JLabel lblDipinjam = numberLabel("7");
-    private final JLabel lblMenunggu = numberLabel("3");
+    private final JLabel lblTersedia = numberLabel("0");
+    private final JLabel lblDipinjam = numberLabel("0");
+    private final JLabel lblMenunggu = numberLabel("0");
 
 
     // ================= PAGINATION =================
@@ -90,8 +86,13 @@ public class DashboardFrame extends JFrame {
     // ================= CONSTRUCTOR =================
 
     public DashboardFrame() {
+        this(service.SesiPengguna.getPengguna() instanceof Admin);
+    }
 
-        super("EquipMate - Beranda");
+    protected DashboardFrame(boolean admin) {
+
+        super(admin ? "EquipMate - Dashboard Admin" : "EquipMate - Dashboard Mahasiswa");
+        this.dashboardAdmin = admin;
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
@@ -105,10 +106,11 @@ public class DashboardFrame extends JFrame {
         root.setBackground(CREAM);
 
         // Navbar bersama (NavbarPanel.java): mode admin / mahasiswa dipilih otomatis
-        root.add(new NavbarPanel(), BorderLayout.NORTH);
+        root.add(new NavbarPanel(admin), BorderLayout.NORTH);
         root.add(buildBody(), BorderLayout.CENTER);
 
         setContentPane(root);
+        muatInventaris();
     }
 
 
@@ -150,9 +152,7 @@ public class DashboardFrame extends JFrame {
 
         // ===== JUDUL DAFTAR =====
 
-        JLabel heading = new JLabel(
-                "Daftar alat yang sedang dipinjam:"
-        );
+        JLabel heading = new JLabel(dashboardAdmin ? "Ringkasan unit inventaris kampus:" : "Unit inventaris yang dapat dipinjam:");
 
         heading.setFont(font(Font.BOLD, 26));
 
@@ -236,12 +236,7 @@ public class DashboardFrame extends JFrame {
 
     private void showPage(int page) {
 
-        int totalPages = Math.max(
-                1,
-                (int) Math.ceil(
-                        dummyPinjaman.length / (double) PAGE_SIZE
-                )
-        );
+        int totalPages = Math.max(1, (int) Math.ceil(daftarUnit.size() / (double) PAGE_SIZE));
 
         currentPage = Math.max(
                 0,
@@ -255,7 +250,7 @@ public class DashboardFrame extends JFrame {
 
         int end = Math.min(
                 start + PAGE_SIZE,
-                dummyPinjaman.length
+                daftarUnit.size()
         );
 
 
@@ -263,9 +258,9 @@ public class DashboardFrame extends JFrame {
 
             listPanel.add(
                     loanCard(
-                            dummyPinjaman[i][0],
-                            dummyPinjaman[i][1],
-                            dummyPinjaman[i][2]
+                            daftarUnit.get(i)[0],
+                            daftarUnit.get(i)[1],
+                            daftarUnit.get(i)[2]
                     )
             );
         }
@@ -280,6 +275,38 @@ public class DashboardFrame extends JFrame {
 
         listPanel.revalidate();
         listPanel.repaint();
+    }
+
+    private void muatInventaris() {
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() {
+                int tersedia = inventarisService.hitungTersedia();
+                int dipinjam = inventarisService.hitungDipinjam();
+                int menunggu = inventarisService.hitungMenunggu();
+                List<DetailInventaris> units = inventarisService.getDaftarUnit();
+                SwingUtilities.invokeLater(() -> {
+                    lblTersedia.setText(String.valueOf(tersedia));
+                    lblDipinjam.setText(String.valueOf(dipinjam));
+                    lblMenunggu.setText(String.valueOf(menunggu));
+                    daftarUnit.clear();
+                    for (DetailInventaris unit : units) {
+                        String nama = unit.getNamaUnit() == null || unit.getNamaUnit().isBlank()
+                                ? unit.getBarang().getNama() : unit.getNamaUnit();
+                        daftarUnit.add(new String[]{nama, "Kode: " + unit.getKodeInventaris() + " • " + unit.getStatusBarang().getStatusBarang(),
+                                "Kondisi: " + unit.getKondisi().getJenisKondisi()});
+                    }
+                    showPage(0);
+                });
+                return null;
+            }
+            @Override protected void done() {
+                try { get(); }
+                catch (Exception e) {
+                    JOptionPane.showMessageDialog(DashboardFrame.this,
+                            "Data inventaris tidak dapat dimuat. Periksa koneksi database.", "Kesalahan", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
     }
 
 
@@ -718,17 +745,5 @@ public class DashboardFrame extends JFrame {
 
             return false;
         }
-    }
-
-
-    // ================= MAIN =================
-
-    public static void main(String[] args) {
-
-        SwingUtilities.invokeLater(() -> {
-
-            new DashboardFrame().setVisible(true);
-
-        });
     }
 }

@@ -1,8 +1,7 @@
 package view;
 
-import model.Admin;
-import model.Mahasiswa;
 import model.User;
+import model.Admin;
 import service.AuthService;
 
 import javax.swing.*;
@@ -45,8 +44,6 @@ public class LoginFrame extends JFrame {
     private static final Font FONT_BOLD = loadFont("/fonts/JosefinSans-Bold.ttf");
 
     // ====== Komponen ======
-    private final TabButton btnAdmin = new TabButton("ADMIN");
-    private final TabButton btnMahasiswa = new TabButton("MAHASISWA");
     private final HintTextField txtNim = new HintTextField("masukkan nim");
     private final HintPasswordField txtPassword = new HintPasswordField("masukkan password");
     private final LinkLabel lblForgot = new LinkLabel("Forgot password?");
@@ -69,16 +66,6 @@ public class LoginFrame extends JFrame {
         root.add(buildCenter(), BorderLayout.CENTER);
         setContentPane(root);
 
-        btnAdmin.setActive(true);
-        btnAdmin.addActionListener(e -> {
-            btnAdmin.setActive(true);
-            btnMahasiswa.setActive(false);
-        });
-        btnMahasiswa.addActionListener(e -> {
-            btnMahasiswa.setActive(true);
-            btnAdmin.setActive(false);
-        });
-
         btnLogin.addActionListener(e -> prosesLogin());
         getRootPane().setDefaultButton(btnLogin); // tombol Enter = Login
 
@@ -93,14 +80,13 @@ public class LoginFrame extends JFrame {
     private void prosesLogin() {
         final String nim = txtNim.getText();
         final char[] password = txtPassword.getPassword();
-        final Class<? extends User> tipeAkun = btnAdmin.isActive() ? Admin.class : Mahasiswa.class;
 
         btnLogin.setEnabled(false);
         new SwingWorker<User, Void>() {
             @Override
             protected User doInBackground() {
                 try {
-                    return authService.login(nim, password, tipeAkun);
+                    return authService.login(nim, password);
                 } finally {
                     Arrays.fill(password, '\0'); // hapus password dari memori
                 }
@@ -110,10 +96,10 @@ public class LoginFrame extends JFrame {
             protected void done() {
                 btnLogin.setEnabled(true);
                 try {
-                    get(); // sesi sudah dimulai oleh AuthService.login
+                    User user = get(); // sesi sudah dimulai oleh AuthService.login
                     txtPassword.setText("");
-                    // TODO: arahkan ke dashboard sesuai tipe akun jika desain Admin/Mahasiswa sudah terpisah
-                    new DashboardFrame().setVisible(true);
+                    JFrame dashboard = user instanceof Admin ? new AdminDashboardFrame() : new MahasiswaDashboardFrame();
+                    dashboard.setVisible(true);
                     LoginFrame.this.dispose();
                 } catch (ExecutionException e) {
                     tampilkanGagalLogin(e.getCause());
@@ -196,16 +182,10 @@ public class LoginFrame extends JFrame {
         RoundedPanel card = new RoundedPanel(10, OLIVE);
         card.setLayout(null);
 
-        // Tab ADMIN / MAHASISWA
-        btnAdmin.setBounds(s(11), s(11), s(218), s(71));
-        btnMahasiswa.setBounds(s(240), s(11), s(219), s(71));
-        card.add(btnAdmin);
-        card.add(btnMahasiswa);
-
         // Panel form //
         RoundedPanel form = new RoundedPanel(8, PANEL_BG);
         form.setLayout(null);
-        form.setBounds(s(11), s(95), s(448), s(328));
+        form.setBounds(s(11), s(11), s(448), s(412));
 
         form.add(textLabel("NIM", Font.BOLD, 24, 25, 17, 400, 30));
         txtNim.setBounds(s(17), s(57), s(416), s(54));
@@ -237,8 +217,6 @@ public class LoginFrame extends JFrame {
     public JTextField getTxtNim() { return txtNim; }
     public JPasswordField getTxtPassword() { return txtPassword; }
     public JButton getBtnLogin() { return btnLogin; }
-    public JButton getBtnAdmin() { return btnAdmin; }
-    public JButton getBtnMahasiswa() { return btnMahasiswa; }
     public JLabel getLblForgot() { return lblForgot; }
 
     // ================= FONT =================
@@ -505,10 +483,5 @@ public class LoginFrame extends JFrame {
         int y = (c.getHeight() - fm.getHeight()) / 2 + fm.getAscent();
         g2.drawString(hint, in.left, y);
         g2.dispose();
-    }
-
-    // ================= MAIN SEMENTARA (kalau mau liat design nya, klik segitiga hijau di sebelah line 382) =================
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new LoginFrame().setVisible(true));
     }
 }

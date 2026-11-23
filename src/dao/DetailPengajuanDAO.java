@@ -1,136 +1,54 @@
 package dao;
 
 import config.DatabaseConnection;
-import model.*;
+import model.DetailInventaris;
+import model.DetailPengajuan;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Date;
-
-import java.util.List;
+import java.sql.*;
 import java.util.ArrayList;
+import java.util.List;
 
+/** DAO relasi pengajuan dengan unit yang diminta. */
 public class DetailPengajuanDAO {
-//    lihat semua pengajuan
-    public List<DetailPengajuan> getAll() {
-        List<DetailPengajuan> detailPengajuan = new ArrayList<>();
-
-        String sql = """
-                    SELECT
-                        dp.id_detail_pengajuan,
-                        dp.id_pengajuan,
-                        di.id_unit
-                    FROM detail_pengajuan dp
-                    JOIN detail_inventaris di
-                        ON dp.id_unit = di.id_unit
-                    """;
-        try (
-                Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-                ResultSet rs = ps.executeQuery();
-        ) {
-            while (rs.next()) {
-                DetailInventaris unit = new DetailInventaris(
-                        rs.getInt("id_unit")
-                );
-
-                DetailPengajuan detail = new DetailPengajuan(
-                        rs.getInt("id_detail_pengajuan"),
-                        rs.getInt("id_pengajuan"),
-                        unit
-                );
-
-                detailPengajuan.add(detail);
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-
-        return detailPengajuan;
+    public List<DetailPengajuan> getAll() throws SQLException {
+        return getByPengajuanId(null);
     }
 
-    //    lihat detail dari id pengajuan
-    public List<DetailPengajuan> getByPengajuanId(int idPengajuan) {
-        List<DetailPengajuan> detailPengajuan = new ArrayList<>();
-
-        String sql = """
-                SELECT
-                    dp.id_detail_pengajuan,
-                    dp.id_pengajuan,
-                    dp.id_unit
-                FROM detail_pengajuan dp
-                WHERE dp.id_pengajuan = ?
-                """;
-
-        try (
-                Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-        ) {
-            ps.setInt(1, idPengajuan);
-
+    public List<DetailPengajuan> getByPengajuanId(Integer idPengajuan) throws SQLException {
+        String sql = "SELECT id_detail_pengajuan, id_pengajuan, id_unit FROM detail_pengajuan" +
+                (idPengajuan == null ? "" : " WHERE id_pengajuan=?") + " ORDER BY id_detail_pengajuan";
+        List<DetailPengajuan> hasil = new ArrayList<>();
+        try (Connection c = DatabaseConnection.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            if (idPengajuan != null) ps.setInt(1, idPengajuan);
             try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    DetailInventaris unit = new DetailInventaris(
-                            rs.getInt("id_unit")
-                    );
-
-                    DetailPengajuan detail = new DetailPengajuan(
-                            rs.getInt("id_detail_pengajuan"),
-                            rs.getInt("id_pengajuan"),
-                            unit
-                    );
-
-                    detailPengajuan.add(detail);
-                }
+                while (rs.next()) hasil.add(new DetailPengajuan(rs.getInt("id_detail_pengajuan"),
+                        rs.getInt("id_pengajuan"), new DetailInventaris(rs.getInt("id_unit"))));
             }
-        } catch (SQLException e) {
-            e.printStackTrace();
         }
-
-        return detailPengajuan;
+        return hasil;
     }
 
-// insert (ter-insert waktu mahasiswa udah pengajuan)
-    public boolean insert(DetailPengajuan detail) {
-        String sql = """
-                INSERT INTO detail_pengajuan (id_pengajuan, id_unit)
-                VALUES (?, ?)
-                """;
-
-        try (
-                Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-        ) {
+    public boolean insert(Connection c, DetailPengajuan detail) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("INSERT INTO detail_pengajuan (id_pengajuan, id_unit) VALUES (?, ?)")) {
             ps.setInt(1, detail.getIdPengajuan());
             ps.setInt(2, detail.getUnit().getIdUnit());
-
-            return ps.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+            return ps.executeUpdate() == 1;
         }
     }
 
-//  admin  delete detail pengajuan
-    public boolean delete(DetailPengajuan detail) {
-        String sql = """
-                DELETE FORM detail_pengajuan
-                WHERE id_detail_pengajuan = ?
-                """;
-        try (
-                Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-                ) {
-            ps.setInt(1, detail.getIdDetailPengajuan());
-
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+    public List<Integer> getUnitIds(Connection c, int idPengajuan) throws SQLException {
+        List<Integer> ids = new ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement("SELECT id_unit FROM detail_pengajuan WHERE id_pengajuan=? ORDER BY id_unit")) {
+            ps.setInt(1, idPengajuan);
+            try (ResultSet rs = ps.executeQuery()) { while (rs.next()) ids.add(rs.getInt(1)); }
         }
+        return ids;
     }
 
+    public boolean delete(int idDetailPengajuan) throws SQLException {
+        try (Connection c = DatabaseConnection.getConnection(); PreparedStatement ps = c.prepareStatement("DELETE FROM detail_pengajuan WHERE id_detail_pengajuan=?")) {
+            ps.setInt(1, idDetailPengajuan);
+            return ps.executeUpdate() == 1;
+        }
+    }
 }

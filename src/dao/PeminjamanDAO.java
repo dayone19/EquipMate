@@ -1,194 +1,35 @@
 package dao;
 
-import config.DatabaseConnection;
-import model.*;
+import model.Admin;
+import model.Peminjaman;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Date;
+import java.sql.*;
 
-import java.util.List;
-import java.util.ArrayList;
-
+/** DAO untuk membuat catatan peminjaman saat admin menyetujui pengajuan. */
 public class PeminjamanDAO {
-//    nampilkan semia peminjaman yg lagi berlangsung
-    public List<Peminjaman> getAll() {
-        List<Peminjaman> peminjamanList = new ArrayList<>();
-
-        String sql = """
-                SELECT
-                    pb.id_peminjaman,
-                    pb.id_pengajuan,
-                    pb.id_admin,
-                    pb.tanggal_pinjam,
-                    pb.tanggal_kembali,
-                    pb.id_status_peminjaman
-                    sp.nama_status
-                FROM peminjaman_barang pb
-                JOIN status_peminjaman sp
-                    ON pb.id_status_peminjaman = sp.id_peminjaman
-                """;
-        UserDAO userDAO = new UserDAO();
-        try (
-                Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-                ResultSet rs = ps.executeQuery();
-        ) {
-            while (rs.next()) {
-                PengajuanPeminjaman pengajuan = new PengajuanPeminjaman(
-                        rs.getInt("id_pengajuan")
-                );
-
-                Admin admin = (Admin) userDAO.getByNim(
-                        rs.getString("id_admin")
-                );
-
-                StatusPeminjaman status = new StatusPeminjaman(
-                        rs.getInt("id_status_peminjaman"),
-                        rs.getString("nama_status")
-                );
-
-                Peminjaman peminjaman = new Peminjaman(
-                        rs.getInt("id_peminjaman"),
-                        pengajuan,
-                        admin,
-                        rs.getDate("tanggal_pinjam").toLocalDate(),
-                        rs.getDate("tanggal_kembali").toLocalDate(),
-                        status
-                );
-
-                peminjamanList.add(peminjaman);
+    public int insert(Connection c, Peminjaman p) throws SQLException {
+        String sql = "INSERT INTO peminjaman_barang (id_pengajuan, id_admin, tanggal_pinjam, tanggal_kembali, id_status_peminjaman) VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, p.getPengajuan().getIdPengajuan());
+            ps.setString(2, p.getAdmin().getNim());
+            ps.setDate(3, Date.valueOf(p.getTanggalPinjam()));
+            ps.setDate(4, Date.valueOf(p.getTanggalKembali()));
+            ps.setInt(5, p.getStatus().getIdStatusPeminjaman());
+            if (ps.executeUpdate() != 1) throw new SQLException("Data peminjaman tidak berhasil dibuat.");
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (!keys.next()) throw new SQLException("ID peminjaman tidak berhasil dibuat.");
+                return keys.getInt(1);
             }
-        }catch (SQLException e) {
-            e.printStackTrace();
         }
-        return peminjamanList;
     }
 
-//    melihat peminjaman dari id_peminjaman
-    public Peminjaman getById(int idPeminjaman) {
-        Peminjaman pinjam = null;
-
-        String sql = """
-                SELECT
-                    pb.id_peminjaman,
-                    pb.id_pengajuan,
-                    pb.id_admin,
-                    pb.tanggal_pinjam,
-                    pb.tanggal_kembali,
-                    pb.id_status_peminjaman
-                    sp.nama_status
-                FROM peminjaman_barang pb
-                JOIN status_peminjaman sp
-                    ON pb.id_status_peminjaman = sp.id_peminjaman
-                """;
-        UserDAO userDAO = new UserDAO();
-        try (
-                Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-                ) {
-            ps.setInt(1, idPeminjaman);
-
-            try (ResultSet rs = ps.executeQuery()){
-                if (rs.next()) {
-                    PengajuanPeminjaman pengajuan = new PengajuanPeminjaman(
-                            rs.getInt("id_pengajuan")
-                    );
-
-                    Admin admin = (Admin) userDAO.getByNim(
-                            rs.getString("id_admin")
-                    );
-
-                    StatusPeminjaman status = new StatusPeminjaman(
-                            rs.getInt("id_status_peminjaman"),
-                            rs.getString("nama_status")
-                    );
-
-                    Peminjaman peminjaman = new Peminjaman(
-                            rs.getInt("id_peminjaman"),
-                            pengajuan,
-                            admin,
-                            rs.getDate("tanggal_pinjam").toLocalDate(),
-                            rs.getDate("tanggal_kembali").toLocalDate(),
-                            status
-                    );
-                }
+    public int getStatusId(Connection c, String status) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("SELECT id_status_peminjaman FROM status_peminjaman WHERE LOWER(nama_status)=LOWER(?)")) {
+            ps.setString(1, status);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) throw new SQLException("Status peminjaman '" + status + "' tidak ditemukan.");
+                return rs.getInt(1);
             }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return pinjam;
-    }
-
-//    insert ke peminjaman. ini ter-insert kalau pengajuan udah disetujui
-    public boolean insert(Peminjaman pinjam) {
-        String sql = """
-                INSERT INTO peminjaman (id_pengajuan, id_admin, tanggal_pinjam, tanggal_kembali, id_status_peminjaman)
-                VALUES (?, ?, ?, ?, ?)
-                """;
-        try (
-                Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-                ) {
-            ps.setInt(1, pinjam.getPengajuan().getIdPengajuan());
-            ps.setString(2, pinjam.getAdmin().getNim());
-            ps.setDate(3, Date.valueOf(pinjam.getTanggalPinjam()));
-            ps.setDate(4, Date.valueOf(pinjam.getTanggalKembali()));
-            ps.setInt(5, pinjam.getStatus().getIdStatusPeminjaman());
-
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-//    admin edit peminjaman
-    public boolean update(Peminjaman pinjam) {
-        String sql = """
-                UPDATE peminjaman_barang
-                SET
-                    id_pengajuan = ?
-                    id_admin = ?
-                    tanggal_pinjam = ?
-                    tanggal_kembali =?
-                WHERE id_peminjaman = ?
-                """;
-        try (
-                Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-                ) {
-            ps.setInt(1, pinjam.getPengajuan().getIdPengajuan());
-            ps.setString(2, pinjam.getAdmin().getNim());
-            ps.setDate(3, Date.valueOf(pinjam.getTanggalPinjam()));
-            ps.setDate(4, Date.valueOf(pinjam.getTanggalKembali()));
-            ps.setInt(5, pinjam.getStatus().getIdStatusPeminjaman());
-
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-//    admin hapus peminjaman
-    public boolean delete(Peminjaman pinjam) {
-        String sql = """
-                DELETE peminjaman_barang
-                WHERE id_peminjaman = ?
-                """;
-        try (
-                Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-                ) {
-            ps.setInt(1, pinjam.getIdPeminjaman());
-
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
         }
     }
 }

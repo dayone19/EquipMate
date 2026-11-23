@@ -1,4 +1,94 @@
 package service;
 
+import config.DatabaseConnection;
+import dao.DetailInventarisDAO;
+import dao.DetailPengajuanDAO;
+import dao.PengajuanPeminjamanDAO;
+import model.DetailInventaris;
+import model.DetailPengajuan;
+import model.Mahasiswa;
+import model.PengajuanPeminjaman;
+import model.StatusPengajuan;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.Objects;
+import java.util.ArrayList;
+import java.util.List;
+
 public class PengajuanService {
+    private final PengajuanPeminjamanDAO pengajuanDAO;
+    private final DetailPengajuanDAO detailDAO;
+    private final DetailInventarisDAO inventarisDAO;
+
+    public PengajuanService() { this(new PengajuanPeminjamanDAO(), new DetailPengajuanDAO(), new DetailInventarisDAO()); }
+
+    public PengajuanService(PengajuanPeminjamanDAO pengajuanDAO, DetailPengajuanDAO detailDAO, DetailInventarisDAO inventarisDAO) {
+        this.pengajuanDAO = Objects.requireNonNull(pengajuanDAO);
+        this.detailDAO = Objects.requireNonNull(detailDAO);
+        this.inventarisDAO = Objects.requireNonNull(inventarisDAO);
+    }
+
+    /** Data pengajuan beserta nama unit untuk tampilan admin. */
+    public List<PengajuanPeminjaman> getDaftarPengajuan() {
+        try {
+            List<PengajuanPeminjaman> hasil = pengajuanDAO.getAll();
+            for (PengajuanPeminjaman pengajuan : hasil) {
+                for (DetailPengajuan detail : detailDAO.getByPengajuanId(pengajuan.getIdPengajuan())) {
+                    DetailInventaris unit = inventarisDAO.getById(detail.getUnit().getIdUnit());
+                    if (unit != null) {
+                        detail.setUnit(unit);
+                        pengajuan.tambahDetail(detail);
+                    }
+                }
+            }
+            return hasil;
+        } catch (SQLException e) {
+            throw new IllegalStateException("Gagal memuat daftar pengajuan.", e);
+        }
+    }
+
+    /** Ajukan satu unit inventaris. Seluruh perubahan basis data berhasil atau dibatalkan bersama. */
+    public int ajukan(Mahasiswa mahasiswa, int idUnit, LocalDate tanggalPinjam, LocalDate tanggalKembali, String alasan) {
+        Objects.requireNonNull(mahasiswa, "Mahasiswa harus login terlebih dahulu.");
+        if (mahasiswa.getNim() == null || mahasiswa.getNim().isBlank()) throw new IllegalArgumentException("Akun mahasiswa tidak valid.");
+        if (!(SesiPengguna.getPengguna() instanceof Mahasiswa)
+                || !mahasiswa.getNim().equals(SesiPengguna.getPengguna().getNim())) {
+            throw new IllegalArgumentException("Hanya mahasiswa yang sedang login dapat mengajukan peminjaman.");
+        }
+        if (idUnit <= 0) throw new IllegalArgumentException("Unit inventaris tidak valid.");
+        if (tanggalPinjam == null || tanggalKembali == null) throw new IllegalArgumentException("Tanggal pinjam dan kembali wajib diisi.");
+        if (tanggalPinjam.isBefore(LocalDate.now())) throw new IllegalArgumentException("Tanggal pinjam tidak boleh sebelum hari ini.");
+        if (tanggalKembali.isBefore(tanggalPinjam)) throw new IllegalArgumentException("Tanggal kembali tidak boleh sebelum tanggal pinjam.");
+        if (alasan == null || alasan.isBlank()) throw new IllegalArgumentException("Alasan peminjaman wajib diisi.");
+
+        try (Connection c = DatabaseConnection.getConnection()) {
+            c.setAutoCommit(false);
+            try {
+                String[] keadaanUnit = inventarisDAO.getStatusKondisiForUpdate(c, idUnit);
+                if (keadaanUnit == null) throw new IllegalArgumentException("Unit inventaris tidak ditemukan.");
+                if (!"Tersedia".equalsIgnoreCase(keadaanUnit[0]) || !"Baik".equalsIgnoreCase(keadaanUnit[1])) {
+                    throw new IllegalArgumentException("Unit ini tidak tersedia untuk diajukan.");
+                }
+
+                int statusMenunggu = pengajuanDAO.getStatusId(c, "Menunggu");
+                PengajuanPeminjaman pengajuan = new PengajuanPeminjaman(mahasiswa, alasan.trim(), LocalDate.now(),
+                        tanggalPinjam, tanggalKembali, new StatusPengajuan(statusMenunggu, "Menunggu"));
+                int idPengajuan = pengajuanDAO.insert(c, pengajuan);
+                DetailInventaris unit = new DetailInventaris(idUnit);
+                if (!detailDAO.insert(c, new DetailPengajuan(idPengajuan, unit))) throw new SQLException("Unit tidak berhasil ditambahkan ke pengajuan.");
+                if (!inventarisDAO.updateStatus(c, idUnit, "Diajukan")) throw new IllegalArgumentException("Ketersediaan unit berubah. Muat ulang daftar alat lalu coba lagi.");
+                c.commit();
+                return idPengajuan;
+            } catch (Exception e) {
+                try { c.rollback(); } catch (SQLException rollbackError) { e.addSuppressed(rollbackError); }
+                if (e instanceof IllegalArgumentException) throw (IllegalArgumentException) e;
+                if (e instanceof SQLException) throw new IllegalStateException("Gagal menyimpan pengajuan peminjaman.", e);
+                throw new IllegalStateException("Gagal menyimpan pengajuan peminjaman.", e);
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Gagal mengakses database pengajuan peminjaman.", e);
+        }
+    }
 }

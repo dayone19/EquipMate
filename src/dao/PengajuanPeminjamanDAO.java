@@ -3,199 +3,102 @@ package dao;
 import config.DatabaseConnection;
 import model.*;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Date;
-
-import java.util.List;
+import java.sql.*;
 import java.util.ArrayList;
+import java.util.List;
 
+/** DAO pengajuan peminjaman mahasiswa. SQL errors are propagated to the service. */
 public class PengajuanPeminjamanDAO {
-    //    mampilkan semua pengajuan
-    public List<PengajuanPeminjaman> getAll() {
-        List<PengajuanPeminjaman> pengajuanPeminjamen = new ArrayList<>();
+    private static final String SELECT = """
+            SELECT pp.id_pengajuan, u.id AS id_user, u.nim, u.nama_lengkap,
+                   pp.alasan_pengajuan, pp.tanggal_pengajuan,
+                   pp.tanggal_rencana_pinjam, pp.tanggal_rencana_kembali,
+                   pp.alasan_penolakan, sp.id_status_pengajuan, sp.nama_status
+            FROM pengajuan_peminjaman pp
+            JOIN users u ON pp.id_mahasiswa = u.nim
+            JOIN status_pengajuan sp ON pp.id_status_pengajuan = sp.id_status_pengajuan
+            """;
 
-        String sql = """
-                SELECT
-                    pp.id_pengajuan,
-                    u.nim,
-                    u.nama_lengkap,
-                    pp.tanggal_pengajuan,
-                    pp.tanggal_rencana_pinjam,
-                    pp.tanggal_rencana_kembali,
-                    sp.id_status_pengajuan,
-                    sp.nama_status,
-                    pp.alasan_pengajuan
-                FROM pengajuan_peminjaman pp
-                JOIN users u 
-                    ON pp.id_mahasiswa = u.id
-                JOIN status_pengajuan sp
-                    ON pp.id_status_pengajuan = sp.id_status_pengajuan
-                """;
-        try(
-                Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-                ResultSet rs = ps.executeQuery();
-        ) {
-            while (rs.next()) {
-                Mahasiswa mahasiswa = new Mahasiswa(
-                        rs.getString("nim"),
-                        rs.getString("nama_lengkap")
-                );
-
-                StatusPengajuan statusPengajuan = new StatusPengajuan(
-                        rs.getInt("id_status_pengajuan"),
-                        rs.getString("nama_status")
-                );
-
-                PengajuanPeminjaman pp = new PengajuanPeminjaman(
-                        rs.getInt("id_pengajuan"),
-                        mahasiswa,
-                        rs.getString("alasan_pengajuan"),
-                        rs.getDate("tanggal_pengajuan").toLocalDate(),
-                        rs.getDate("tanggal_rencana_pinjam").toLocalDate(),
-                        rs.getDate("tanggal_rencana_kembali").toLocalDate(),
-                        statusPengajuan,
-                        null
-                );
-
-                pengajuanPeminjamen.add(pp);
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
+    public List<PengajuanPeminjaman> getAll() throws SQLException {
+        List<PengajuanPeminjaman> hasil = new ArrayList<>();
+        try (Connection c = DatabaseConnection.getConnection(); PreparedStatement ps = c.prepareStatement(SELECT + " ORDER BY pp.tanggal_pengajuan DESC, pp.id_pengajuan DESC"); ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) hasil.add(map(rs));
         }
-        return pengajuanPeminjamen;
+        return hasil;
     }
 
-    //    ngambil berdasarkan id pengajuan
-    public PengajuanPeminjaman getById(int idPengajuan) {
-        PengajuanPeminjaman pengajuan = null;
-        String sql = """
-                SELECT
-                    pp.id_pengajuan,
-                    u.nim,
-                    u.nama_lengkap,
-                    pp.tanggal_pengajuan,
-                    pp.tanggal_rencana_pinjam,
-                    pp.tanggal_rencana_kembali,
-                    sp.id_status_pengajuan,
-                    sp.nama_status,
-                    pp.alasan_pengajuan
-                FROM pengajuan_peminjaman pp
-                JOIN users u 
-                    ON pp.id_mahasiswa = u.id
-                JOIN status_pengajuan sp
-                    ON pp.id_status_pengajuan = sp.id_status_pengajuan
-                WHERE pp.id_pengajuan = ?
-                """;
-        try (
-                Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-        ) {
+    public PengajuanPeminjaman getById(int idPengajuan) throws SQLException {
+        try (Connection c = DatabaseConnection.getConnection(); PreparedStatement ps = c.prepareStatement(SELECT + " WHERE pp.id_pengajuan=?")) {
             ps.setInt(1, idPengajuan);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next() ? map(rs) : null; }
+        }
+    }
 
-            try (ResultSet rs = ps.executeQuery()){
-                if (rs.next()) {
-                    Mahasiswa mahasiswa = new Mahasiswa(
-                            rs.getString("nim"),
-                            rs.getString("nama_lengkap")
-                    );
-
-                    StatusPengajuan statusPengajuan = new StatusPengajuan(
-                            rs.getInt("id_status_pengajuan"),
-                            rs.getString("nama_status")
-                    );
-
-                    pengajuan = new PengajuanPeminjaman(
-                            rs.getInt("id_pengajuan"),
-                            mahasiswa,
-                            rs.getString("alasan_pengajuan"),
-                            rs.getDate("tanggal_pengajuan").toLocalDate(),
-                            rs.getDate("tanggal_rencana_pinjam").toLocalDate(),
-                            rs.getDate("tanggal_rencana_kembali").toLocalDate(),
-                            statusPengajuan,
-                            null
-                    );
-                }
+    public int insert(Connection c, PengajuanPeminjaman p) throws SQLException {
+        String sql = "INSERT INTO pengajuan_peminjaman (id_mahasiswa, alasan_pengajuan, tanggal_pengajuan, tanggal_rencana_pinjam, tanggal_rencana_kembali, id_status_pengajuan) VALUES (?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, p.getMahasiswa().getNim());
+            ps.setString(2, p.getAlasanPengajuan());
+            ps.setDate(3, Date.valueOf(p.getTanggalPengajuan()));
+            ps.setDate(4, Date.valueOf(p.getTanggalRencanaPinjam()));
+            ps.setDate(5, Date.valueOf(p.getTanggalRencanaKembali()));
+            ps.setInt(6, p.getStatus().getIdStatusPengajuan());
+            if (ps.executeUpdate() != 1) throw new SQLException("Pengajuan tidak berhasil disimpan.");
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (!keys.next()) throw new SQLException("ID pengajuan tidak berhasil dibuat.");
+                int id = keys.getInt(1);
+                p.setIdPengajuan(id);
+                return id;
             }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return pengajuan;
-    }
-
-    // mahasiswa tambah pengajuan
-    public boolean insert(PengajuanPeminjaman pengajuan)  {
-        String sql = """
-                INSERT INTO pengajuan_peminjaman
-                (id_mahasiswa, tanggal_pengajuan, tanggal_rencana_pinjam, tanggal_rencana_kembali, id_status_pengajuan, alasan_penolakan)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """;
-        try (
-                Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-        ) {
-            ps.setInt(1, pengajuan.getMahasiswa().getId());
-            ps.setDate(2, Date.valueOf(pengajuan.getTanggalPengajuan()));
-            ps.setDate(3, Date.valueOf(pengajuan.getTanggalRencanaPinjam()));
-            ps.setDate(4, Date.valueOf(pengajuan.getTanggalRencanaKembali()));
-            ps.setInt(5, pengajuan.getStatus().getIdStatusPengajuan());
-            ps.setString(6, pengajuan.getAlasanPenolakan());
-
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
         }
     }
 
-    //    mahasiswa dan admin edit
-    public boolean update(PengajuanPeminjaman pengajuan) {
-        String sql = """
-                UPDATE pengajuan_peminjaman
-                SET
-                    tanggal_rencana_pinjam = ?,
-                    tanggal_rencana_kembali = ?,
-                    id_status_pengajuan = ?,
-                    alasan_penolakan = ?
-                WHERE id_pengajuan = ?
-                """;
-        try(
-                Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-        ) {
-
-            ps.setDate(3, Date.valueOf(pengajuan.getTanggalRencanaPinjam()));
-            ps.setDate(4, Date.valueOf(pengajuan.getTanggalRencanaKembali()));
-            ps.setInt(5, pengajuan.getStatus().getIdStatusPengajuan());
-            ps.setString(6, pengajuan.getAlasanPenolakan());
-
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+    public int getStatusId(Connection c, String namaStatus) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("SELECT id_status_pengajuan FROM status_pengajuan WHERE LOWER(nama_status)=LOWER(?)")) {
+            ps.setString(1, namaStatus);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) throw new SQLException("Status pengajuan '" + namaStatus + "' tidak ditemukan.");
+                return rs.getInt(1);
+            }
         }
     }
 
-    //    admin dan mahasiswa bisa hapus pengajuan
-    public boolean delete(PengajuanPeminjaman pengajuan) {
-        String sql = """
-                DELETE FROM pengajuan_peminjaman
-                WHERE id_pengajuan = ?
-                """;
-        try (
-                Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-        ) {
-            ps.setInt(1, pengajuan.getIdPengajuan());
-
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+    public PengajuanPeminjaman getForUpdate(Connection c, int id) throws SQLException {
+        String sql = SELECT + " WHERE pp.id_pengajuan=? FOR UPDATE";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next() ? map(rs) : null; }
         }
+    }
+
+    public boolean updateKeputusan(Connection c, int idPengajuan, String statusBaru, String alasanPenolakan) throws SQLException {
+        String sql = "UPDATE pengajuan_peminjaman SET id_status_pengajuan=?, alasan_penolakan=? WHERE id_pengajuan=? AND id_status_pengajuan=?";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, getStatusId(c, statusBaru));
+            ps.setString(2, alasanPenolakan);
+            ps.setInt(3, idPengajuan);
+            ps.setInt(4, getStatusId(c, "Menunggu"));
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    public List<PengajuanPeminjaman> getByMahasiswa(String nim) throws SQLException {
+        List<PengajuanPeminjaman> hasil = new ArrayList<>();
+        try (Connection c = DatabaseConnection.getConnection(); PreparedStatement ps = c.prepareStatement(SELECT + " WHERE u.nim=? ORDER BY pp.tanggal_pengajuan DESC")) {
+            ps.setString(1, nim);
+            try (ResultSet rs = ps.executeQuery()) { while (rs.next()) hasil.add(map(rs)); }
+        }
+        return hasil;
+    }
+
+    private static PengajuanPeminjaman map(ResultSet rs) throws SQLException {
+        Mahasiswa m = new Mahasiswa(rs.getString("nim"), rs.getString("nama_lengkap"));
+        StatusPengajuan status = new StatusPengajuan(rs.getInt("id_status_pengajuan"), rs.getString("nama_status"));
+        Date pengajuan = rs.getDate("tanggal_pengajuan");
+        Date pinjam = rs.getDate("tanggal_rencana_pinjam");
+        Date kembali = rs.getDate("tanggal_rencana_kembali");
+        return new PengajuanPeminjaman(rs.getInt("id_pengajuan"), m, rs.getString("alasan_pengajuan"),
+                pengajuan == null ? null : pengajuan.toLocalDate(), pinjam == null ? null : pinjam.toLocalDate(),
+                kembali == null ? null : kembali.toLocalDate(), status, rs.getString("alasan_penolakan"));
     }
 }
-

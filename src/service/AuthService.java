@@ -30,8 +30,7 @@ public class AuthService {
      @throws IllegalArgumentException berisi pesan yang aman ditampilkan ke pengguna
      @throws IllegalStateException jika database tidak dapat diakses
     */
-    public User login(String nim, char[] password, Class<? extends User> tipeAkun) {
-        Objects.requireNonNull(tipeAkun, "tipeAkun");
+    public User login(String nim, char[] password) {
         if (nim == null || nim.isBlank() || password == null || password.length == 0) {
             throw new IllegalArgumentException("NIM dan password wajib diisi");
         }
@@ -53,10 +52,6 @@ public class AuthService {
         // pesan akun nonaktif atau kesalahan halaman login
         if (!user.isAktif()) {
             throw new IllegalArgumentException("Akun tidak aktif. Hubungi admin.");
-        }
-        if (!tipeAkun.isInstance(user)) {
-            throw new IllegalArgumentException(
-                    "Akun ini terdaftar sebagai " + user.getTipeAkun() + ". Pilih tab yang sesuai.");
         }
         SesiPengguna.mulai(user);
         return user;

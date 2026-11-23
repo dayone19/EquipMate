@@ -9,13 +9,14 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Objects;
 
 import java.util.List;
 import java.util.ArrayList;
 
 public class BarangInventarisDAO {
 //    ngambil semua data invetnaris
-    public List<BarangInventaris> getAll() {
+    public List<BarangInventaris> getAll() throws SQLException {
         List<BarangInventaris> daftarBarang = new ArrayList<>();
 
         String sql = """
@@ -36,8 +37,6 @@ public class BarangInventarisDAO {
                 );
                 daftarBarang.add(barang);
             }
-        }catch (SQLException e) {
-            e.printStackTrace();
         }
         return daftarBarang;
     }
@@ -45,7 +44,7 @@ public class BarangInventarisDAO {
 // ngambil 1 barang berdasarkan id
 // ini dipakai kalau user klik barang yg mau dipinjam,
 // lalu masuk ke halaman sesuai id barang nya
-    public BarangInventaris getById(int idBarang) {
+    public BarangInventaris getById(int idBarang) throws SQLException {
         BarangInventaris barang = null;
 
         String sql = """
@@ -68,15 +67,13 @@ public class BarangInventarisDAO {
                     );
                 }
             }
-        } catch (SQLException e) {
-            e.printStackTrace();
         }
         return barang;
     }
 
 //    untuk admin mau nambah barang
 //    pakai boolean untuk tau proses penyimpanan berhasil apa ga
-    public boolean insert(BarangInventaris barang) {
+    public boolean insert(BarangInventaris barang) throws SQLException {
         String sql = """
                 INSERT INTO barang_inventaris (nama, tahun_masuk, jumlah)
                 VALUES (?, ?, ?)
@@ -90,15 +87,12 @@ public class BarangInventarisDAO {
             ps.setInt(3, barang.getJumlah());
 
             return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
         }
     }
 
 //    untuk admin update barang
 //    pakai boolen juga biar tau prose update nya berhasil atau ga
-    public boolean update(BarangInventaris barang) {
+    public boolean update(BarangInventaris barang) throws SQLException {
         String sql = """
                 UPDATE barang_inventaris
                 SET nama = ?, tahun_masuk = ?, jumlah = ?
@@ -115,14 +109,11 @@ public class BarangInventarisDAO {
 
             return ps.executeUpdate() > 0;
 
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
         }
     }
 
 //    untuk admin hapus barang
-    public boolean delete(int idBarang) {
+    public boolean delete(int idBarang) throws SQLException {
         String sql = """
                 DELETE FROM barang_inventaris
                 WHERE id_barang = ?
@@ -134,9 +125,6 @@ public class BarangInventarisDAO {
             ps.setInt(1, idBarang);
 
             return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
         }
     }
 }

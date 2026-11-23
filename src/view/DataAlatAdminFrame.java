@@ -12,8 +12,4 @@ public class DataAlatAdminFrame extends JFrame {
         setSize(1280, 800);
         setLocationRelativeTo(null);
     }
-
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new DataAlatAdminFrame().setVisible(true));
-    }
 }

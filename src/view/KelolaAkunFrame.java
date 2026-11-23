@@ -12,8 +12,4 @@ public class KelolaAkunFrame extends JFrame {
         setSize(1280, 800);
         setLocationRelativeTo(null);
     }
-
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new KelolaAkunFrame().setVisible(true));
-    }
 }
