@@ -87,13 +87,18 @@ public class PengajuanAdminPanel extends JPanel {
     // =====================================================================
     private void muatDataDummy() {
         semua.add(new Pengajuan("3/11/2026", "Naydila Chairunisa Rambe", "Kamera Canon EOS 2000",
-                "3/11/2026", "5/11/2026", ST_MENUNGGU, null));
+                "3/11/2026", "5/11/2026", ST_MENUNGGU,
+                "Untuk dokumentasi acara seminar jurusan tanggal 3-5 November.", null));
         semua.add(new Pengajuan("2/11/2026", "Zerlina Adelide Aqila", "Laptop ASUS Vivobook",
-                "2/11/2026", "4/11/2026", ST_DITOLAK, "Gaboleh dipinjam!!!! kalo mau beli sendiri."));
+                "2/11/2026", "4/11/2026", ST_DITOLAK,
+                "Pengen dipake buat main game aja sih.",
+                "Gaboleh dipinjam!!!! kalo mau beli sendiri."));
         semua.add(new Pengajuan("3/11/2026", "Naydila Chairunisa Rambe", "Kamera Canon EOS 2000",
-                "3/11/2026", "5/11/2026", ST_DISETUJUI, null));
+                "3/11/2026", "5/11/2026", ST_DISETUJUI,
+                "Untuk dokumentasi acara seminar jurusan tanggal 3-5 November.", null));
         semua.add(new Pengajuan("2/11/2026", "Zerlina Adelide Aqila", "Laptop ASUS Vivobook",
-                "2/11/2026", "4/11/2026", ST_DIPINJAM, null));
+                "2/11/2026", "4/11/2026", ST_DIPINJAM,
+                "Dipakai untuk tugas praktikum Rekayasa Perangkat Lunak.", null));
     }
 
     // =====================================================================
@@ -218,8 +223,14 @@ public class PengajuanAdminPanel extends JPanel {
             public void mouseClicked(MouseEvent e) {
                 int row = tabel.rowAtPoint(e.getPoint());
                 int col = tabel.columnAtPoint(e.getPoint());
-                if (row < 0 || col != KOL_AKSI) return;
+                if (row < 0) return;
                 Pengajuan p = model.get(row);
+                if (col != KOL_AKSI) {
+                    // Klik di luar kolom Aksi -> buka Detail, termasuk saat Menunggu,
+                    // supaya admin bisa membaca Alasan Peminjaman sebelum Setuju / Tolak.
+                    tampilkanDetail(p);
+                    return;
+                }
                 switch (tombolDi(e.getPoint(), row, col, p)) {
                     case 1: setujui(p); break;
                     case 2: bukaDialogTolak(p); break;
@@ -233,8 +244,9 @@ public class PengajuanAdminPanel extends JPanel {
             public void mouseMoved(MouseEvent e) {
                 int row = tabel.rowAtPoint(e.getPoint());
                 int col = tabel.columnAtPoint(e.getPoint());
-                boolean bisaKlik = row >= 0 && col == KOL_AKSI
-                        && tombolDi(e.getPoint(), row, col, model.get(row)) != 0;
+                // seluruh baris bisa diklik untuk membuka Detail; di kolom Aksi, hanya area tombolnya
+                boolean bisaKlik = row >= 0 && (col != KOL_AKSI
+                        || tombolDi(e.getPoint(), row, col, model.get(row)) != 0);
                 tabel.setCursor(Cursor.getPredefinedCursor(bisaKlik ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
             }
         });
@@ -476,6 +488,9 @@ public class PengajuanAdminPanel extends JPanel {
         tambahBaris(form, "Nama", p.namaPeminjam, false);
         tambahBaris(form, "Tanggal Pinjam", p.tglPinjam, false);
         tambahBaris(form, "Tanggal Kembali", p.tglKembali, false);
+        String alasanPinjam = p.alasanPeminjaman != null && !p.alasanPeminjaman.trim().isEmpty()
+                ? p.alasanPeminjaman : "-";
+        tambahBaris(form, "Alasan Peminjaman", alasanPinjam, true);
         tambahBaris(form, "Status", p.status, false);
         if (ST_DITOLAK.equals(p.status)) {
             String alasan = p.alasan != null && !p.alasan.trim().isEmpty() ? p.alasan : "-";
@@ -545,17 +560,19 @@ public class PengajuanAdminPanel extends JPanel {
     // =====================================================================
     /** Satu pengajuan peminjaman (dummy). */
     private static class Pengajuan {
-        final String tglPengajuan, namaPeminjam, namaAlat, tglPinjam, tglKembali;
+        final String tglPengajuan, namaPeminjam, namaAlat, tglPinjam, tglKembali, alasanPeminjaman;
         String status, alasan;
 
         Pengajuan(String tglPengajuan, String namaPeminjam, String namaAlat,
-                  String tglPinjam, String tglKembali, String status, String alasan) {
+                  String tglPinjam, String tglKembali, String status,
+                  String alasanPeminjaman, String alasan) {
             this.tglPengajuan = tglPengajuan;
             this.namaPeminjam = namaPeminjam;
             this.namaAlat = namaAlat;
             this.tglPinjam = tglPinjam;
             this.tglKembali = tglKembali;
             this.status = status;
+            this.alasanPeminjaman = alasanPeminjaman;
             this.alasan = alasan;
         }
     }

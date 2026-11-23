@@ -284,6 +284,14 @@ public class InventarisMahasiswaPanel extends JPanel {
         HintField fNama = new HintField("masukkan nama", Theme.font(Font.PLAIN, 16));
         HintField fPinjam = new HintField("masukkan tanggal", Theme.font(Font.PLAIN, 16));
         HintField fKembali = new HintField("masukkan tanggal", Theme.font(Font.PLAIN, 16));
+        HintTextArea fAlasan = new HintTextArea("Contoh: Dipakai untuk tugas praktikum Jaringan Komputer");
+        fAlasan.setFont(Theme.font(Font.PLAIN, 15));
+        fAlasan.setLineWrap(true);
+        fAlasan.setWrapStyleWord(true);
+        fAlasan.setForeground(Theme.TITLE_GREEN);
+        fAlasan.setCaretColor(Theme.TITLE_GREEN);
+        fAlasan.setOpaque(false);
+        fAlasan.setBorder(null);
 
         kolom.add(buatLabelField("Nama"));
         kolom.add(buatFieldPanel(fNama, false));
@@ -293,6 +301,9 @@ public class InventarisMahasiswaPanel extends JPanel {
         kolom.add(Box.createVerticalStrut(12));
         kolom.add(buatLabelField("Tanggal Kembali"));
         kolom.add(buatFieldPanel(fKembali, true));
+        kolom.add(Box.createVerticalStrut(12));
+        kolom.add(buatLabelField("Alasan Peminjaman"));
+        kolom.add(buatAreaPanel(fAlasan));
 
         // pesan error
         JLabel lblError = new JLabel(" ");
@@ -326,6 +337,7 @@ public class InventarisMahasiswaPanel extends JPanel {
             String nama = fNama.getText().trim();
             LocalDate pinjam = parseTanggal(fPinjam.getText());
             LocalDate kembali = parseTanggal(fKembali.getText());
+            String alasan = fAlasan.getText().trim();
 
             if (nama.isEmpty()) {
                 lblError.setText("Nama wajib diisi.");
@@ -335,8 +347,10 @@ public class InventarisMahasiswaPanel extends JPanel {
                 lblError.setText("Tanggal pinjam tidak boleh sebelum hari ini.");
             } else if (kembali.isBefore(pinjam)) {
                 lblError.setText("Tanggal kembali tidak boleh sebelum tanggal pinjam.");
+            } else if (alasan.isEmpty()) {
+                lblError.setText("Alasan peminjaman wajib diisi.");
             } else {
-                // TODO: panggil PengajuanService di sini untuk simpan pengajuan ke database
+                // TODO: panggil PengajuanService di sini untuk simpan pengajuan (termasuk alasan) ke database
                 dialog.dispose();
                 JOptionPane.showMessageDialog(pemilik,
                         "Pengajuan peminjaman " + alat.nama + " berhasil diajukan.",
@@ -435,6 +449,17 @@ public class InventarisMahasiswaPanel extends JPanel {
             });
             p.add(ikon, BorderLayout.EAST);
         }
+        return p;
+    }
+
+    /** Kotak abu-abu berisi kotak teks beberapa baris (untuk Alasan Peminjaman). */
+    private JComponent buatAreaPanel(JTextArea area) {
+        RoundedPanel p = new RoundedPanel(new BorderLayout(), FIELD_BG, null, 0, 10);
+        p.setBorder(new EmptyBorder(10, 14, 10, 14));
+        p.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.setPreferredSize(new Dimension(0, 84));
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 84));
+        p.add(area, BorderLayout.CENTER);
         return p;
     }
 
@@ -798,6 +823,25 @@ public class InventarisMahasiswaPanel extends JPanel {
             g2.setFont(getFont());
             FontMetrics fm = g2.getFontMetrics();
             g2.drawString(hint, getInsets().left, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
+            g2.dispose();
+        }
+    }
+
+    /** JTextArea transparan dengan teks petunjuk (placeholder), untuk Alasan Peminjaman. */
+    private static class HintTextArea extends JTextArea {
+        private final String hint;
+
+        HintTextArea(String hint) { this.hint = hint; }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (!getText().isEmpty()) return;
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.setColor(HINT);
+            g2.setFont(getFont());
+            g2.drawString(hint, getInsets().left, getInsets().top + g2.getFontMetrics().getAscent());
             g2.dispose();
         }
     }
