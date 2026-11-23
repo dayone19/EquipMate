@@ -161,7 +161,6 @@ public class KelolaAkunPanel extends JPanel {
         wrapTabel.add(buatTabel(), BorderLayout.CENTER);
         konten.add(wrapTabel, BorderLayout.CENTER);
 
-        konten.add(buatInfo(), BorderLayout.SOUTH);
         return konten;
     }
 
@@ -199,35 +198,6 @@ public class KelolaAkunPanel extends JPanel {
         return dd;
     }
 
-    private JComponent buatInfo() {
-        RoundedPanel info = new RoundedPanel(new BorderLayout(12, 0), INFO_BG, null, 0, 14);
-        info.setBorder(new EmptyBorder(0, 18, 0, 18));
-        info.setPreferredSize(new Dimension(0, 48));
-
-        JComponent ikon = new JComponent() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                int s = 24, y = (getHeight() - s) / 2;
-                g2.setColor(Theme.OLIVE);
-                g2.fill(new Ellipse2D.Double(0, y, s, s));
-                g2.setColor(Color.WHITE);
-                g2.fillOval(s / 2 - 2, y + 5, 4, 4);
-                g2.fillRoundRect(s / 2 - 2, y + 11, 4, 8, 3, 3);
-                g2.dispose();
-            }
-        };
-        ikon.setPreferredSize(new Dimension(24, 24));
-
-        JLabel teks = new JLabel("Setiap kelas hanya memiliki 3 akun pengurus mahasiswa: Ketua Kelas, Wakil, dan Sekretaris.");
-        teks.setFont(Theme.font(Font.PLAIN, 15));
-        teks.setForeground(Theme.TITLE_GREEN);
-
-        info.add(ikon, BorderLayout.WEST);
-        info.add(teks, BorderLayout.CENTER);
-        return info;
-    }
 
     private JComponent buatTabel() {
         tabel = new JTable(model) {
