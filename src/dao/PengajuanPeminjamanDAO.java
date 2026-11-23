@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.ArrayList;
 
 public class PengajuanPeminjamanDAO {
-//    mampilkan semua pengajuan
+    //    mampilkan semua pengajuan
     public List<PengajuanPeminjaman> getAll() {
         List<PengajuanPeminjaman> pengajuanPeminjamen = new ArrayList<>();
 
@@ -38,7 +38,7 @@ public class PengajuanPeminjamanDAO {
                 Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql);
                 ResultSet rs = ps.executeQuery();
-                ) {
+        ) {
             while (rs.next()) {
                 Mahasiswa mahasiswa = new Mahasiswa(
                         rs.getString("nim"),
@@ -53,11 +53,12 @@ public class PengajuanPeminjamanDAO {
                 PengajuanPeminjaman pp = new PengajuanPeminjaman(
                         rs.getInt("id_pengajuan"),
                         mahasiswa,
+                        rs.getString("alasan_pengajuan"),
                         rs.getDate("tanggal_pengajuan").toLocalDate(),
                         rs.getDate("tanggal_rencana_pinjam").toLocalDate(),
                         rs.getDate("tanggal_rencana_kembali").toLocalDate(),
                         statusPengajuan,
-                        rs.getString("alasan_pengajuan")
+                        null
                 );
 
                 pengajuanPeminjamen.add(pp);
@@ -68,7 +69,7 @@ public class PengajuanPeminjamanDAO {
         return pengajuanPeminjamen;
     }
 
-//    ngambil berdasarkan id pengajuan
+    //    ngambil berdasarkan id pengajuan
     public PengajuanPeminjaman getById(int idPengajuan) {
         PengajuanPeminjaman pengajuan = null;
         String sql = """
@@ -92,7 +93,7 @@ public class PengajuanPeminjamanDAO {
         try (
                 Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql);
-                ) {
+        ) {
             ps.setInt(1, idPengajuan);
 
             try (ResultSet rs = ps.executeQuery()){
@@ -110,21 +111,22 @@ public class PengajuanPeminjamanDAO {
                     pengajuan = new PengajuanPeminjaman(
                             rs.getInt("id_pengajuan"),
                             mahasiswa,
+                            rs.getString("alasan_pengajuan"),
                             rs.getDate("tanggal_pengajuan").toLocalDate(),
                             rs.getDate("tanggal_rencana_pinjam").toLocalDate(),
                             rs.getDate("tanggal_rencana_kembali").toLocalDate(),
                             statusPengajuan,
-                            rs.getString("alasan_pengajuan")
+                            null
                     );
                 }
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
-            return pengajuan;
+        return pengajuan;
     }
 
-// mahasiswa tambah pengajuan
+    // mahasiswa tambah pengajuan
     public boolean insert(PengajuanPeminjaman pengajuan)  {
         String sql = """
                 INSERT INTO pengajuan_peminjaman
@@ -134,7 +136,7 @@ public class PengajuanPeminjamanDAO {
         try (
                 Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql);
-                ) {
+        ) {
             ps.setInt(1, pengajuan.getMahasiswa().getId());
             ps.setDate(2, Date.valueOf(pengajuan.getTanggalPengajuan()));
             ps.setDate(3, Date.valueOf(pengajuan.getTanggalRencanaPinjam()));
@@ -149,7 +151,7 @@ public class PengajuanPeminjamanDAO {
         }
     }
 
-//    mahasiswa dan admin edit
+    //    mahasiswa dan admin edit
     public boolean update(PengajuanPeminjaman pengajuan) {
         String sql = """
                 UPDATE pengajuan_peminjaman
@@ -163,7 +165,7 @@ public class PengajuanPeminjamanDAO {
         try(
                 Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql);
-                ) {
+        ) {
 
             ps.setDate(3, Date.valueOf(pengajuan.getTanggalRencanaPinjam()));
             ps.setDate(4, Date.valueOf(pengajuan.getTanggalRencanaKembali()));
@@ -177,7 +179,7 @@ public class PengajuanPeminjamanDAO {
         }
     }
 
-//    admin dan mahasiswa bisa hapus pengajuan
+    //    admin dan mahasiswa bisa hapus pengajuan
     public boolean delete(PengajuanPeminjaman pengajuan) {
         String sql = """
                 DELETE FROM pengajuan_peminjaman
@@ -186,7 +188,7 @@ public class PengajuanPeminjamanDAO {
         try (
                 Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql);
-                ) {
+        ) {
             ps.setInt(1, pengajuan.getIdPengajuan());
 
             return ps.executeUpdate() > 0;
