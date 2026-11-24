@@ -32,6 +32,7 @@ public class NavbarPanel extends JPanel {
     private final NavLabel lblDataAlat = new NavLabel("Data Alat");
     private final NavLabel lblKelolaAkun = new NavLabel("Kelola Akun");
     private final NavLabel lblPengembalian = new NavLabel("Pengembalian");
+    private final NavLabel lblRiwayat = new NavLabel("Riwayat");
 
     private final AvatarIcon avatar = new AvatarIcon();
     private final AuthService authService = new AuthService();
@@ -92,6 +93,7 @@ public class NavbarPanel extends JPanel {
             nav.add(lblDataAlat, gbc);
             nav.add(lblPengembalian, gbc);
             nav.add(lblKelolaAkun, gbc);
+            nav.add(lblRiwayat, gbc);
         } else {
             nav.add(lblBeranda, gbc);
             nav.add(lblPanduan, gbc);
@@ -117,6 +119,9 @@ public class NavbarPanel extends JPanel {
             }));
             lblKelolaAkun.addMouseListener(onClick(() -> {
                 if (!(getCurrentWindow() instanceof KelolaAkunFrame)) pindahKe(new KelolaAkunFrame());
+            }));
+            lblRiwayat.addMouseListener(onClick(() -> {
+                if (!(getCurrentWindow() instanceof RiwayatAdminFrame)) pindahKe(new RiwayatAdminFrame());
             }));
         } else {
             lblPanduan.addMouseListener(onClick(() -> {

@@ -1,5 +1,12 @@
 package view;
 
+import model.Admin;
+import model.Jabatan;
+import model.Mahasiswa;
+import model.Status;
+import service.AkunMahasiswaService;
+import service.SesiPengguna;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
@@ -17,7 +24,9 @@ import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 
@@ -25,9 +34,7 @@ import java.util.function.Consumer;
  * Halaman admin "Kelola Akun Mahasiswa".
  * Navbar memakai NavbarPanel yang sudah ada.
  *
- * Data masih DUMMY: baris-baris di muatDataDummy() disalin dari tabel `users`
- * (equipmate_baru, id_role = mahasiswa). Tambah / Edit / Hapus baru mengubah daftar di memori.
- * Cari tanda "TODO" untuk titik sambung ke database.
+ * Mengelola akun mahasiswa melalui AkunMahasiswaService.
  */
 public class KelolaAkunPanel extends JPanel {
 
@@ -45,23 +52,20 @@ public class KelolaAkunPanel extends JPanel {
             "NIM", "Nama Lengkap", "Kelas", "Tahun Masuk", "Jabatan", "Status", "Aksi"
     };
     private static final int KOL_AKSI = 6;
-    private static final int AKSI_GAP = 28;   // jarak tombol bulat dari tengah sel
+    private static final int AKSI_GAP = 42;
     private static final int AKSI_R = 19;     // radius tombol bulat
 
     private static final String SEMUA_KELAS = "Semua Kelas";
 
-    // ===== Pemetaan id -> nama =====
-    // PERHATIAN: id_jabatan 1 = Sekretaris sesuai data Farah (251402001).
-    // id 2 dan 3 BELUM DIPASTIKAN dari tabel `jabatan` -> cek: SELECT * FROM jabatan;
-    // id_status 1 = Aktif, 2 = Nonaktif juga perkiraan -> cek: SELECT * FROM status;
-    private static final String[] JABATAN_NAMA = {null, "Sekretaris", "Ketua Kelas", "Wakil"};
-    private static final String[] STATUS_NAMA = {null, "Aktif", "Nonaktif"};
-    private static final List<String> JABATAN_PILIHAN = Arrays.asList("Ketua Kelas", "Wakil", "Sekretaris");
-    private static final List<String> STATUS_PILIHAN = Arrays.asList("Aktif", "Nonaktif");
 
     private final List<Akun> semuaAkun = new ArrayList<>();
     private final AkunModel model = new AkunModel();
+    private final AkunMahasiswaService service = new AkunMahasiswaService();
     private JTable tabel;
+    private DropdownField filterKelasDropdown;
+    private List<Jabatan> jabatanTersedia = new ArrayList<>();
+    private List<Status> statusTersedia = new ArrayList<>();
+    private final Set<String> resetSedang = new HashSet<>();
     private String filterKelas = SEMUA_KELAS;
     private String kataKunci = "";
 
@@ -69,40 +73,45 @@ public class KelolaAkunPanel extends JPanel {
         super(new BorderLayout());
         setBackground(Theme.CREAM);
 
-        muatDataDummy();
-
         add(new NavbarPanel(true), BorderLayout.NORTH); // navbar admin
         add(buatKonten(), BorderLayout.CENTER);
 
         terapkanFilter();
+        muatDataAkun();
     }
 
-    // =====================================================================
-    //  DATA DUMMY (disalin dari tabel users, hanya mahasiswa / id_role = 2)
-    //  TODO: ganti dengan query SELECT ... FROM users WHERE id_role = <id mahasiswa>
-    // =====================================================================
-    private void muatDataDummy() {
-        //                           nim          nama                     kelas    tahun jab status
-        semuaAkun.add(new Akun("251402001", "Farah Alfaris Pane",     "Kom A", 2025, 1, 1));
-        semuaAkun.add(new Akun("251402002", "Salvario Damenico",      "Kom A", 2025, 2, 1));
-        semuaAkun.add(new Akun("251402003", "Ahmad Rizky Pratama",    "Kom A", 2025, 3, 1));
-        semuaAkun.add(new Akun("251402004", "Zerlina Adelide Aqila",  "Kom B", 2025, 1, 1));
-        semuaAkun.add(new Akun("251402005", "David Morgan Neuron",    "Kom B", 2025, 2, 1));
-        semuaAkun.add(new Akun("251402006", "Muhammad Fadhil",        "Kom B", 2025, 3, 1));
-        semuaAkun.add(new Akun("251402007", "Deyoan Salsabila",       "Kom C", 2025, 1, 1));
-        semuaAkun.add(new Akun("251402008", "Nabila Putri Ananda",    "Kom C", 2025, 2, 1));
-        semuaAkun.add(new Akun("251402009", "Muhammad Arkan",         "Kom C", 2025, 3, 1));
-        semuaAkun.add(new Akun("261402001", "Andi Saputra",           "Kom A", 2026, 1, 1));
-        semuaAkun.add(new Akun("261402002", "Budi Santoso",           "Kom A", 2026, 2, 1));
-        semuaAkun.add(new Akun("261402003", "Citra Amelia",           "Kom A", 2026, 3, 1));
-        semuaAkun.add(new Akun("261402004", "Dinda Maharani",         "Kom B", 2026, 1, 1));
-        semuaAkun.add(new Akun("261402005", "Fajar Ramadhan",         "Kom B", 2026, 2, 1));
-        semuaAkun.add(new Akun("261402006", "Gita Permata",           "Kom B", 2026, 3, 1));
-        semuaAkun.add(new Akun("261402007", "Hana Safitri",           "Kom C", 2026, 1, 1));
-        semuaAkun.add(new Akun("261402008", "Indra Kurniawan",        "Kom C", 2026, 2, 1));
-        semuaAkun.add(new Akun("261402009", "Jihan Aulia",            "Kom C", 2026, 3, 1));
+    private Admin adminAktif() {
+        if (!(SesiPengguna.getPengguna() instanceof Admin)) throw new IllegalStateException("Sesi admin tidak ditemukan. Silakan login kembali.");
+        return (Admin) SesiPengguna.getPengguna();
     }
 
+    private void muatDataAkun() {
+        Admin admin;
+        try { admin = adminAktif(); }
+        catch (IllegalStateException e) { JOptionPane.showMessageDialog(this, e.getMessage(), "Kesalahan", JOptionPane.ERROR_MESSAGE); return; }
+        new SwingWorker<Object[], Void>() {
+            @Override protected Object[] doInBackground() {
+                return new Object[]{service.getDaftar(admin), service.getDaftarJabatan(admin), service.getDaftarStatus(admin)};
+            }
+            @SuppressWarnings("unchecked")
+            @Override protected void done() {
+                try {
+                    Object[] hasil = get();
+                    semuaAkun.clear();
+                    for (Mahasiswa m : (List<Mahasiswa>) hasil[0]) semuaAkun.add(new Akun(m));
+                    jabatanTersedia = (List<Jabatan>) hasil[1];
+                    statusTersedia = (List<Status>) hasil[2];
+                    if (filterKelasDropdown != null) {
+                        List<String> opsi = new ArrayList<>(); opsi.add(SEMUA_KELAS); opsi.addAll(daftarKelas());
+                        if (!opsi.contains(filterKelas)) filterKelas = SEMUA_KELAS;
+                        filterKelasDropdown.setOptions(opsi);
+                        filterKelasDropdown.setValue(filterKelas);
+                    }
+                    terapkanFilter();
+                } catch (Exception e) { tampilkanOperasiGagal("Data akun mahasiswa tidak dapat dimuat.", e); }
+            }
+        }.execute();
+    }
     // =====================================================================
     //  LAYOUT HALAMAN
     // =====================================================================
@@ -195,6 +204,7 @@ public class KelolaAkunPanel extends JPanel {
         });
         dd.setValue(SEMUA_KELAS);
         dd.setPreferredSize(new Dimension(200, 56));
+        filterKelasDropdown = dd;
         return dd;
     }
 
@@ -234,7 +244,7 @@ public class KelolaAkunPanel extends JPanel {
         tabel.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         tabel.setDefaultRenderer(Object.class, new AkunRenderer());
 
-        int[] lebar = {150, 290, 100, 130, 160, 130, 170};
+        int[] lebar = {150, 290, 100, 130, 160, 130, 210};
         for (int i = 0; i < lebar.length; i++) {
             tabel.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
         }
@@ -254,7 +264,8 @@ public class KelolaAkunPanel extends JPanel {
                 int tombol = tombolAksiDi(e.getPoint(), row, col);
                 Akun a = model.get(row);
                 if (tombol == 1) bukaFormAkun(a);
-                else if (tombol == 2) hapusAkun(a);
+                else if (tombol == 2) nonaktifkanAkun(a);
+                else if (tombol == 3) resetSandi(a);
             }
         });
         tabel.addMouseMotionListener(new MouseAdapter() {
@@ -283,13 +294,17 @@ public class KelolaAkunPanel extends JPanel {
         return kotak;
     }
 
-    /** 0 = bukan tombol, 1 = Edit, 2 = Hapus. */
+    /** 0 = bukan tombol, 1 = Edit, 2 = Nonaktifkan, 3 = Reset password. */
     private int tombolAksiDi(Point p, int row, int col) {
         Rectangle r = tabel.getCellRect(row, col, false);
         double px = p.x - r.x, py = p.y - r.y;
         double cx = r.width / 2.0, cy = r.height / 2.0;
         if (Math.hypot(px - (cx - AKSI_GAP), py - cy) <= AKSI_R + 2) return 1;
-        if (Math.hypot(px - (cx + AKSI_GAP), py - cy) <= AKSI_R + 2) return 2;
+        if (Math.hypot(px - cx, py - cy) <= AKSI_R + 2) return 2;
+        Akun akun = model.get(row);
+        if ("Aktif".equalsIgnoreCase(akun.namaStatus())
+                && !resetSedang.contains(akun.nim)
+                && Math.hypot(px - (cx + AKSI_GAP), py - cy) <= AKSI_R + 2) return 3;
         return 0;
     }
 
@@ -318,14 +333,87 @@ public class KelolaAkunPanel extends JPanel {
         model.setData(hasil);
     }
 
-    private void hapusAkun(Akun a) {
+    private void nonaktifkanAkun(Akun a) {
         int pilihan = JOptionPane.showConfirmDialog(SwingUtilities.getWindowAncestor(this),
-                "Hapus akun " + a.nama + " (" + a.nim + ")?", "Hapus Akun",
+                "Akun " + a.nama + " akan dinonaktifkan dan tidak dihapus permanen. Lanjutkan?", "Nonaktifkan Akun",
                 JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (pilihan != JOptionPane.YES_OPTION) return;
-        // TODO: hapus dari database (DELETE FROM users WHERE nim = ?) lewat service/DAO
-        semuaAkun.remove(a);
-        terapkanFilter();
+        Admin admin;
+        try { admin = adminAktif(); }
+        catch (IllegalStateException e) { JOptionPane.showMessageDialog(this, e.getMessage(), "Kesalahan", JOptionPane.ERROR_MESSAGE); return; }
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() { service.nonaktifkan(admin, a.nim); return null; }
+            @Override protected void done() {
+                try { get(); muatDataAkun(); }
+                catch (Exception e) { tampilkanOperasiGagal("Akun mahasiswa tidak dapat dinonaktifkan.", e); }
+            }
+        }.execute();
+    }
+
+    private void resetSandi(Akun akun) {
+        if (!"Aktif".equalsIgnoreCase(akun.namaStatus()) || resetSedang.contains(akun.nim)) return;
+        String konfirmasi = "Password akun " + akun.nama + " (" + akun.nim
+                + ") akan DIGANTI PERMANEN dengan password acak. Password lama tidak dapat dipulihkan. Lanjutkan?";
+        int pilihan = JOptionPane.showConfirmDialog(SwingUtilities.getWindowAncestor(this), konfirmasi,
+                "Reset Password", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (pilihan != JOptionPane.YES_OPTION) return;
+        Admin admin;
+        try { admin = adminAktif(); }
+        catch (IllegalStateException e) { JOptionPane.showMessageDialog(this, e.getMessage(), "Kesalahan", JOptionPane.ERROR_MESSAGE); return; }
+        resetSedang.add(akun.nim);
+        if (tabel != null) tabel.repaint();
+        new SwingWorker<char[], Void>() {
+            @Override protected char[] doInBackground() { return service.resetSandi(admin, akun.nim); }
+            @Override protected void done() {
+                try {
+                    tampilkanSandiBaru(akun, get());
+                } catch (Exception e) {
+                    tampilkanOperasiGagal("Password akun mahasiswa tidak dapat direset.", e);
+                } finally {
+                    resetSedang.remove(akun.nim);
+                    if (tabel != null) tabel.repaint();
+                }
+            }
+        }.execute();
+    }
+
+    private void tampilkanSandiBaru(Akun akun, char[] sandiBaru) {
+        JTextField field = new JTextField(new String(sandiBaru), 18);
+        field.setEditable(false);
+        field.setFont(Theme.font(Font.BOLD, 20));
+        field.setHorizontalAlignment(SwingConstants.CENTER);
+        JLabel instruksi = new JLabel("<html>Password ini tidak dapat dilihat lagi setelah dialog ditutup.<br>Serahkan ke mahasiswa dan minta ia segera menggantinya lewat Forgot Password di halaman login.</html>");
+        instruksi.setFont(Theme.font(Font.PLAIN, 14));
+        JPanel isi = new JPanel(new BorderLayout(0, 12));
+        isi.setBorder(new EmptyBorder(12, 8, 4, 8));
+        isi.add(new JLabel("Password baru untuk " + akun.nama + " (" + akun.nim + ")"), BorderLayout.NORTH);
+        isi.add(field, BorderLayout.CENTER);
+        isi.add(instruksi, BorderLayout.SOUTH);
+        JButton salin = new JButton("Salin");
+        JButton tutup = new JButton("Tutup");
+        JPanel tombol = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        tombol.add(salin); tombol.add(tutup);
+        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Password baru", Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setLayout(new BorderLayout(8, 8));
+        dialog.add(isi, BorderLayout.CENTER); dialog.add(tombol, BorderLayout.SOUTH);
+        salin.addActionListener(e -> {
+            try {
+                java.awt.datatransfer.StringSelection selection = new java.awt.datatransfer.StringSelection(field.getText());
+                Toolkit.getDefaultToolkit().getSystemClipboard().setContents(selection, selection);
+                JOptionPane.showMessageDialog(dialog, "Password disalin ke clipboard.", "Disalin", JOptionPane.INFORMATION_MESSAGE);
+            } catch (IllegalStateException e1) {
+                JOptionPane.showMessageDialog(dialog, "Clipboard sedang digunakan. Silakan pilih dan salin password secara manual.", "Clipboard tidak tersedia", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+        tutup.addActionListener(e -> dialog.dispose());
+        dialog.getRootPane().setDefaultButton(tutup);
+        dialog.pack(); dialog.setLocationRelativeTo(this);
+        try { dialog.setVisible(true); }
+        finally {
+            field.setText("");
+            Arrays.fill(sandiBaru, '\0');
+            dialog.dispose();
+        }
     }
 
     // =====================================================================
@@ -333,6 +421,10 @@ public class KelolaAkunPanel extends JPanel {
     // =====================================================================
     private void bukaFormAkun(Akun lama) {
         final boolean edit = lama != null;
+        if (jabatanTersedia.isEmpty() || statusTersedia.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Data jabatan/status belum berhasil dimuat. Coba buka kembali halaman ini.", "Data belum tersedia", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         Window pemilik = SwingUtilities.getWindowAncestor(this);
         JRootPane root = SwingUtilities.getRootPane(this);
 
@@ -366,20 +458,24 @@ public class KelolaAkunPanel extends JPanel {
         Font f = Theme.font(Font.PLAIN, 16);
         HintField fNim = new HintField("Masukkan NIM", f);
         HintField fNama = new HintField("Masukkan nama lengkap", f);
-        DropdownField dKelas = new DropdownField(daftarKelas(), "Pilih Kelas", FIELD_BG, null, f, 10, null);
+        HintField fKelas = new HintField("Contoh: Kom A", f);
         HintField fTahun = new HintField("Contoh: 2024", f);
-        HintPasswordField fSandi = new HintPasswordField(
-                edit ? "Kosongkan jika tidak diubah" : "Minimal 6 karakter", f);
-        DropdownField dJabatan = new DropdownField(JABATAN_PILIHAN, "Pilih Jabatan", FIELD_BG, null, f, 10, null);
-        DropdownField dStatus = new DropdownField(STATUS_PILIHAN, "Pilih Status", FIELD_BG, null, f, 10, null);
+        HintPasswordField fSandi = new HintPasswordField("8-64 karakter, huruf dan angka", f);
+        List<String> opsiJabatan = new ArrayList<>();
+        for (Jabatan jabatan : jabatanTersedia) opsiJabatan.add(jabatan.getNamaJabatan());
+        List<String> opsiStatus = new ArrayList<>();
+        for (Status status : statusTersedia) opsiStatus.add(status.getNamaStatus());
+        DropdownField dJabatan = new DropdownField(opsiJabatan, "Pilih Jabatan", FIELD_BG, null, f, 10, null);
+        DropdownField dStatus = new DropdownField(opsiStatus, "Pilih Status", FIELD_BG, null, f, 10, null);
 
         if (edit) {
             fNim.setText(lama.nim);
             fNama.setText(lama.nama);
-            dKelas.setValue(lama.kelas);
+            fNim.setEnabled(false);
+            fKelas.setText(lama.kelas);
             fTahun.setText(String.valueOf(lama.tahun));
-            dJabatan.setValue(JABATAN_NAMA[lama.idJabatan]);
-            dStatus.setValue(STATUS_NAMA[lama.idStatus]);
+            dJabatan.setValue(lama.namaJabatan);
+            dStatus.setValue(lama.namaStatus);
         }
 
         // ---- form dua kolom ----
@@ -387,15 +483,12 @@ public class KelolaAkunPanel extends JPanel {
         grid.setOpaque(false);
         grid.add(kolomForm("NIM", kotakField(fNim, null)));
         grid.add(kolomForm("Nama Lengkap", kotakField(fNama, null)));
-        grid.add(kolomForm("Kelas", ukuranField(dKelas)));
+        grid.add(kolomForm("Kelas", kotakField(fKelas, null)));
         grid.add(kolomForm("Tahun Masuk", kotakField(fTahun, null)));
-        grid.add(kolomForm("Kata Sandi", kotakField(fSandi, new EyeIcon(fSandi))));
+        if (!edit) grid.add(kolomForm("Kata Sandi", kotakField(fSandi, new EyeIcon(fSandi))));
         grid.add(kolomForm("Jabatan", ukuranField(dJabatan)));
         if (edit) {
             grid.add(kolomForm("Status", ukuranField(dStatus)));
-            JPanel kosong = new JPanel();
-            kosong.setOpaque(false);
-            grid.add(kosong); // pengisi supaya grid genap
         }
         isi.add(grid, BorderLayout.CENTER);
 
@@ -423,52 +516,40 @@ public class KelolaAkunPanel extends JPanel {
                 KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW);
 
         btnSimpan.addActionListener(e -> {
-            String nim = fNim.getText().trim();
+            String nim = edit ? lama.nim : fNim.getText().trim();
             String nama = fNama.getText().trim();
-            String kelas = dKelas.getValue();
+            String kelas = fKelas.getText().trim();
             String tahunTxt = fTahun.getText().trim();
-            String sandi = new String(fSandi.getPassword());
-            String jabatan = dJabatan.getValue();
-
-            String galat = null;
-            if (nim.isEmpty()) galat = "NIM wajib diisi.";
-            else if (!nim.matches("\\d{6,20}")) galat = "NIM hanya boleh angka (minimal 6 digit).";
-            else if (nimSudahAda(nim, lama)) galat = "NIM sudah terdaftar.";
-            else if (nama.isEmpty()) galat = "Nama lengkap wajib diisi.";
-            else if (kelas == null) galat = "Pilih kelas terlebih dahulu.";
-            else if (!tahunTxt.matches("\\d{4}")) galat = "Tahun masuk harus 4 digit, contoh: 2024.";
-            else if (!edit && sandi.length() < 6) galat = "Kata sandi minimal 6 karakter.";
-            else if (edit && !sandi.isEmpty() && sandi.length() < 6) galat = "Kata sandi minimal 6 karakter.";
-            else if (jabatan == null) galat = "Pilih jabatan terlebih dahulu.";
-
-            int tahun = 0, idJabatan = 0;
-            if (galat == null) {
-                tahun = Integer.parseInt(tahunTxt);
-                idJabatan = idJabatan(jabatan);
-                Akun bentrok = jabatanSudahDipakai(kelas, tahun, idJabatan, lama);
-                if (bentrok != null) {
-                    galat = jabatan + " " + kelas + " angkatan " + tahun + " sudah ada (" + bentrok.nama + ").";
-                }
-            }
-            if (galat != null) {
-                lblError.setText(galat);
+            String jabatanNama = dJabatan.getValue();
+            String statusNama = edit ? dStatus.getValue() : "Aktif";
+            Jabatan jabatan = cariJabatan(jabatanNama);
+            Status status = cariStatus(statusNama);
+            char[] sandi = edit ? null : fSandi.getPassword();
+            if (jabatan == null || status == null) {
+                if (sandi != null) java.util.Arrays.fill(sandi, '\0');
+                lblError.setText("Pilih jabatan dan status yang tersedia.");
                 return;
             }
-
-            // TODO: hash kata sandi dengan PasswordHasher lalu INSERT / UPDATE ke tabel users lewat service/DAO.
-            //       Kata sandi sengaja TIDAK disimpan di objek Akun.
-            if (edit) {
-                lama.nim = nim;
-                lama.nama = nama;
-                lama.kelas = kelas;
-                lama.tahun = tahun;
-                lama.idJabatan = idJabatan;
-                lama.idStatus = idStatus(dStatus.getValue());
-            } else {
-                semuaAkun.add(new Akun(nim, nama, kelas, tahun, idJabatan, 1));
+            btnSimpan.setEnabled(false);
+            Admin admin;
+            try { admin = adminAktif(); }
+            catch (IllegalStateException ex) {
+                if (sandi != null) java.util.Arrays.fill(sandi, '\0');
+                lblError.setText(ex.getMessage()); btnSimpan.setEnabled(true); return;
             }
-            dialog.dispose();
-            terapkanFilter();
+            new SwingWorker<Void, Void>() {
+                @Override protected Void doInBackground() {
+                    if (edit) service.ubah(admin, nim, nama, kelas, tahunTxt, jabatan.getIdJabatan(), status.getIdStatus());
+                    else service.tambah(admin, nim, nama, kelas, tahunTxt, jabatan.getIdJabatan(), sandi);
+                    return null;
+                }
+                @Override protected void done() {
+                    btnSimpan.setEnabled(true);
+                    try { get(); dialog.dispose(); muatDataAkun(); }
+                    catch (Exception ex) { tampilkanOperasiGagal("Akun mahasiswa tidak dapat disimpan.", ex, lblError); }
+                    finally { if (sandi != null) java.util.Arrays.fill(sandi, '\0'); }
+                }
+            }.execute();
         });
 
         dialog.setContentPane(isi);
@@ -483,29 +564,16 @@ public class KelolaAkunPanel extends JPanel {
         }
     }
 
-    private boolean nimSudahAda(String nim, Akun kecuali) {
-        for (Akun a : semuaAkun) {
-            if (a != kecuali && a.nim.equals(nim)) return true;
-        }
-        return false;
-    }
+    private Jabatan cariJabatan(String nama) { for (Jabatan j : jabatanTersedia) if (j.getNamaJabatan().equals(nama)) return j; return null; }
+    private Status cariStatus(String nama) { for (Status s : statusTersedia) if (s.getNamaStatus().equals(nama)) return s; return null; }
 
-    /** Aturan: satu kelas (per angkatan) hanya punya satu Ketua Kelas, Wakil, dan Sekretaris. */
-    private Akun jabatanSudahDipakai(String kelas, int tahun, int idJabatan, Akun kecuali) {
-        for (Akun a : semuaAkun) {
-            if (a != kecuali && a.kelas.equals(kelas) && a.tahun == tahun && a.idJabatan == idJabatan) return a;
-        }
-        return null;
-    }
-
-    private static int idJabatan(String nama) {
-        for (int i = 1; i < JABATAN_NAMA.length; i++) if (JABATAN_NAMA[i].equals(nama)) return i;
-        return 0;
-    }
-
-    private static int idStatus(String nama) {
-        for (int i = 1; i < STATUS_NAMA.length; i++) if (STATUS_NAMA[i].equals(nama)) return i;
-        return 1;
+    private void tampilkanOperasiGagal(String pesan, Exception e) { tampilkanOperasiGagal(pesan, e, null); }
+    private void tampilkanOperasiGagal(String pesan, Exception e, JLabel lblError) {
+        Throwable sebab = e.getCause() == null ? e : e.getCause();
+        if (sebab instanceof IllegalArgumentException) {
+            if (lblError != null) lblError.setText(sebab.getMessage());
+            else JOptionPane.showMessageDialog(this, sebab.getMessage(), "Validasi", JOptionPane.WARNING_MESSAGE);
+        } else JOptionPane.showMessageDialog(this, pesan, "Kesalahan", JOptionPane.ERROR_MESSAGE);
     }
 
     /** Label + field ditumpuk vertikal, dipakai untuk satu sel di form dua kolom. */
@@ -546,25 +614,18 @@ public class KelolaAkunPanel extends JPanel {
     // =====================================================================
     /** Satu akun mahasiswa (cerminan baris tabel users, tanpa kata sandi). */
     private static class Akun {
-        String nim, nama, kelas;
+        String nim, nama, kelas, namaJabatan, namaStatus;
         int tahun, idJabatan, idStatus;
 
-        Akun(String nim, String nama, String kelas, int tahun, int idJabatan, int idStatus) {
-            this.nim = nim;
-            this.nama = nama;
-            this.kelas = kelas;
-            this.tahun = tahun;
-            this.idJabatan = idJabatan;
-            this.idStatus = idStatus;
+        Akun(Mahasiswa mahasiswa) {
+            nim = mahasiswa.getNim(); nama = mahasiswa.getNamaLengkap(); kelas = mahasiswa.getKelas();
+            tahun = mahasiswa.getTahunMasuk(); idJabatan = mahasiswa.getJabatan().getIdJabatan();
+            idStatus = mahasiswa.getStatus().getIdStatus(); namaJabatan = mahasiswa.getJabatan().getNamaJabatan();
+            namaStatus = mahasiswa.getStatus().getNamaStatus();
         }
 
-        String namaJabatan() {
-            return idJabatan > 0 && idJabatan < JABATAN_NAMA.length ? JABATAN_NAMA[idJabatan] : "-";
-        }
-
-        String namaStatus() {
-            return idStatus > 0 && idStatus < STATUS_NAMA.length ? STATUS_NAMA[idStatus] : "-";
-        }
+        String namaJabatan() { return namaJabatan; }
+        String namaStatus() { return namaStatus; }
     }
 
     private static class AkunModel extends AbstractTableModel {
@@ -606,7 +667,7 @@ public class KelolaAkunPanel extends JPanel {
         }
     }
 
-    private static class AkunRenderer implements TableCellRenderer {
+    private class AkunRenderer implements TableCellRenderer {
         private final JLabel label = new JLabel("", SwingConstants.CENTER);
         private final Pill pill = new Pill();
         private final AksiCell aksi = new AksiCell();
@@ -627,9 +688,10 @@ public class KelolaAkunPanel extends JPanel {
                 case 3: return teks(String.valueOf(a.tahun), Font.PLAIN, 16);
                 case 4: return teks(a.namaJabatan(), Font.PLAIN, 16);
                 case 5:
-                    pill.set(a.namaStatus(), a.idStatus == 1 ? HIJAU : MERAH);
+                    pill.set(a.namaStatus(), "Aktif".equalsIgnoreCase(a.namaStatus()) ? HIJAU : MERAH);
                     return pill;
                 default:
+                    aksi.setResetAktif("Aktif".equalsIgnoreCase(a.namaStatus()) && !resetSedang.contains(a.nim));
                     return aksi;
             }
         }
@@ -668,8 +730,12 @@ public class KelolaAkunPanel extends JPanel {
         }
     }
 
-    /** Dua tombol bulat: Edit (olive) dan Hapus (merah). Klik dideteksi di tabel (tombolAksiDi). */
+    /** Tombol bulat Edit, Nonaktifkan, dan Reset password. */
     private static class AksiCell extends JComponent {
+        private boolean resetAktif;
+
+        void setResetAktif(boolean aktif) { resetAktif = aktif; }
+
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
@@ -696,8 +762,8 @@ public class KelolaAkunPanel extends JPanel {
             g2.drawLine((int) Math.round(ex - 2), (int) Math.round(cy + 2),
                     (int) Math.round(ex + 7), (int) Math.round(cy - 7));
 
-            // --- Hapus ---
-            double dx = cx + AKSI_GAP;
+            // --- Nonaktifkan ---
+            double dx = cx;
             g2.setColor(MERAH);
             g2.fill(new Ellipse2D.Double(dx - AKSI_R, cy - AKSI_R, AKSI_R * 2, AKSI_R * 2));
             g2.setColor(Color.WHITE);
@@ -708,6 +774,18 @@ public class KelolaAkunPanel extends JPanel {
             g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g2.drawLine((int) Math.round(dx - 2), (int) Math.round(cy), (int) Math.round(dx - 2), (int) Math.round(cy + 6));
             g2.drawLine((int) Math.round(dx + 2), (int) Math.round(cy), (int) Math.round(dx + 2), (int) Math.round(cy + 6));
+
+            if (resetAktif) {
+                double kx = cx + AKSI_GAP;
+                g2.setColor(new Color(0x3A, 0x6B, 0xA0));
+                g2.fill(new Ellipse2D.Double(kx - AKSI_R, cy - AKSI_R, AKSI_R * 2, AKSI_R * 2));
+                g2.setColor(Color.WHITE);
+                g2.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.draw(new Ellipse2D.Double(kx - 8, cy - 8, 10, 10));
+                g2.drawLine((int) (kx + 1), (int) cy, (int) (kx + 9), (int) cy);
+                g2.drawLine((int) (kx + 6), (int) cy, (int) (kx + 6), (int) (cy + 4));
+                g2.drawLine((int) (kx + 9), (int) cy, (int) (kx + 9), (int) (cy + 3));
+            }
             g2.dispose();
         }
     }
@@ -800,44 +878,13 @@ public class KelolaAkunPanel extends JPanel {
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
-            if (getPassword().length > 0) return;
+            if (getDocument().getLength() > 0) return;
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g2.setColor(HINT);
             g2.setFont(getFont());
             FontMetrics fm = g2.getFontMetrics();
             g2.drawString(hint, getInsets().left, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
-            g2.dispose();
-        }
-    }
-
-    /** Ikon mata: klik untuk menampilkan / menyembunyikan kata sandi. */
-    private static class EyeIcon extends JComponent {
-        private boolean tampil = false;
-
-        EyeIcon(JPasswordField target) {
-            setPreferredSize(new Dimension(32, 32));
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    tampil = !tampil;
-                    target.setEchoChar(tampil ? (char) 0 : '\u2022');
-                    repaint();
-                }
-            });
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            double cx = getWidth() / 2.0, cy = getHeight() / 2.0;
-            g2.setColor(new Color(0x7B, 0x8A, 0x5C));
-            g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g2.draw(new Ellipse2D.Double(cx - 10, cy - 6, 20, 12));
-            g2.fill(new Ellipse2D.Double(cx - 3, cy - 3, 6, 6));
-            if (!tampil) g2.drawLine((int) (cx - 9), (int) (cy + 8), (int) (cx + 9), (int) (cy - 8));
             g2.dispose();
         }
     }
@@ -860,7 +907,7 @@ public class KelolaAkunPanel extends JPanel {
 
     /** Kotak pilihan (dropdown) buatan sendiri supaya tampilannya konsisten dengan desain. */
     private static class DropdownField extends JComponent {
-        private final List<String> opsi;
+        private List<String> opsi;
         private final String placeholder;
         private final Color fill, stroke;
         private final int radius;
@@ -889,6 +936,12 @@ public class KelolaAkunPanel extends JPanel {
 
         void setValue(String v) {
             nilai = v;
+            repaint();
+        }
+
+        void setOptions(List<String> values) {
+            opsi = new ArrayList<>(values);
+            if (nilai != null && !opsi.contains(nilai)) nilai = SEMUA_KELAS;
             repaint();
         }
 

@@ -34,7 +34,7 @@ public class PeminjamanService {
     }
 
     public int setujui(int idPengajuan, Admin admin) {
-        pastikanAdminAktif(admin);
+        OtorisasiAdmin.pastikanAdminAktif(admin);
         return dalamTransaksi(c -> {
             PengajuanPeminjaman pengajuan = pengajuanDAO.getForUpdate(c, idPengajuan);
             if (pengajuan == null) throw new IllegalArgumentException("Pengajuan tidak ditemukan.");
@@ -67,7 +67,7 @@ public class PeminjamanService {
     }
 
     public void tolak(int idPengajuan, Admin admin, String alasan) {
-        pastikanAdminAktif(admin);
+        OtorisasiAdmin.pastikanAdminAktif(admin);
         if (alasan == null || alasan.isBlank()) throw new IllegalArgumentException("Alasan penolakan wajib diisi.");
         if (alasan.trim().length() > 100) throw new IllegalArgumentException("Alasan penolakan maksimal 100 karakter.");
         dalamTransaksi(c -> {
@@ -86,13 +86,6 @@ public class PeminjamanService {
             }
             return null;
         });
-    }
-
-    private static void pastikanAdminAktif(Admin admin) {
-        if (admin == null || !(SesiPengguna.getPengguna() instanceof Admin)
-                || admin.getNim() == null || !admin.getNim().equals(SesiPengguna.getPengguna().getNim())) {
-            throw new IllegalArgumentException("Aksi ini hanya dapat dilakukan oleh admin yang sedang login.");
-        }
     }
 
     private static <T> T dalamTransaksi(Operasi<T> operacao) {

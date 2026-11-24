@@ -1,7 +1,9 @@
 package view;
 
 import model.DetailInventaris;
+import model.Admin;
 import service.InventarisService;
+import service.SesiPengguna;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -26,11 +28,10 @@ import java.util.function.Consumer;
 
 /**
  * Halaman admin "Data Alat" (Daftar Alat) -- sama seperti Daftar Alat mahasiswa,
- * tetapi admin bisa Tambah, Edit, dan Hapus alat.
+ * Admin dapat menambah, mengedit, dan menonaktifkan unit.
  * Navbar memakai NavbarPanel(true) (mode admin).
  *
- * Data masih DUMMY (muatDataDummy). Tambah / Edit / Hapus baru mengubah daftar di memori.
- * Cari "TODO" untuk titik sambung ke database / InventarisService.
+ * Data dimuat dari basis data melalui InventarisService.
  */
 public class DataAlatAdminPanel extends JPanel {
 
@@ -48,7 +49,7 @@ public class DataAlatAdminPanel extends JPanel {
     private static final Color TEKS_GELAP    = new Color(0x22, 0x22, 0x22);
 
     private static final String[] KOLOM = {
-            "Kode Unik", "Gambar", "Tahun Masuk", "Nama Alat", "Kondisi", "Status", "Jumlah", "Aksi"
+            "Kode Unik", "Gambar", "Tahun Masuk", "Nama Unit", "Kondisi", "Status", "Jumlah", "Aksi"
     };
     private static final int KOL_AKSI = 7;
     private static final int AKSI_GAP = 28;   // jarak tombol bulat dari tengah sel
@@ -75,23 +76,22 @@ public class DataAlatAdminPanel extends JPanel {
     }
 
     // =====================================================================
-    //  DATA DUMMY (dari contoh desain)
-    //  TODO: ganti dengan data barang_inventaris + detail_inventaris + kondisi_barang + status_barang
+    //  DATA DARI DATABASE
     // =====================================================================
     private void muatDataInventaris() {
         new SwingWorker<List<Alat>, Void>() {
             @Override protected List<Alat> doInBackground() {
                 List<Alat> hasil = new ArrayList<>();
                 for (DetailInventaris unit : inventarisService.getDaftarUnit()) {
-                    String nama = unit.getNamaUnit() == null || unit.getNamaUnit().isBlank() ? unit.getBarang().getNama() : unit.getNamaUnit();
-                    hasil.add(new Alat(unit.getKodeInventaris(), ikonDariNama(nama), unit.getBarang().getTahunMasuk(), nama,
-                            unit.getKondisi().getJenisKondisi(), unit.getStatusBarang().getStatusBarang(), 1, GambarInventaris.decode(unit.getGambar())));
+                    String namaUnit = unit.getNamaUnit() == null || unit.getNamaUnit().isBlank() ? unit.getBarang().getNama() : unit.getNamaUnit();
+                    hasil.add(new Alat(unit.getIdUnit(), unit.getBarang().getNama(), unit.getKodeInventaris(), ikonDariNama(namaUnit), unit.getBarang().getTahunMasuk(), namaUnit,
+                            unit.getKondisi().getJenisKondisi(), unit.getStatusBarang().getStatusBarang(), unit.getBarang().getJumlah(), GambarInventaris.decode(unit.getGambar())));
                 }
                 return hasil;
             }
             @Override protected void done() {
                 try { semuaAlat.clear(); semuaAlat.addAll(get()); terapkanFilter(); }
-                catch (Exception e) { JOptionPane.showMessageDialog(DataAlatAdminPanel.this, "Data inventaris tidak dapat dimuat. Periksa koneksi database.", "Kesalahan", JOptionPane.ERROR_MESSAGE); }
+        catch (Exception e) { tampilkanInfrastruktur("Data inventaris tidak dapat dimuat.", e); }
             }
         }.execute();
     }
@@ -227,7 +227,7 @@ public class DataAlatAdminPanel extends JPanel {
                 int tombol = tombolAksiDi(e.getPoint(), row, col);
                 Alat a = model.get(row);
                 if (tombol == 1) bukaFormAlat(a);
-                else if (tombol == 2) hapusAlat(a);
+                else if (tombol == 2) nonaktifkanAlat(a);
             }
         });
         tabel.addMouseMotionListener(new MouseAdapter() {
@@ -256,7 +256,7 @@ public class DataAlatAdminPanel extends JPanel {
         return kotak;
     }
 
-    /** 0 = bukan tombol, 1 = Edit, 2 = Hapus. */
+    /** 0 = bukan tombol, 1 = Edit, 2 = Nonaktifkan. */
     private int tombolAksiDi(Point p, int row, int col) {
         Rectangle r = tabel.getCellRect(row, col, false);
         double px = p.x - r.x, py = p.y - r.y;
@@ -272,19 +272,25 @@ public class DataAlatAdminPanel extends JPanel {
     private void terapkanFilter() {
         List<Alat> hasil = new ArrayList<>();
         for (Alat a : semuaAlat) {
-            if (kataKunci.isEmpty() || a.nama.toLowerCase().contains(kataKunci)) hasil.add(a);
+            if (kataKunci.isEmpty() || a.nama.toLowerCase().contains(kataKunci)
+                    || a.namaBarang.toLowerCase().contains(kataKunci)) hasil.add(a);
         }
         model.setData(hasil);
     }
 
-    private void hapusAlat(Alat a) {
+    private void nonaktifkanAlat(Alat a) {
         int pilihan = JOptionPane.showConfirmDialog(SwingUtilities.getWindowAncestor(this),
-                "Hapus alat " + a.nama + " (" + a.kode + ")?", "Hapus Alat",
+                "Alat akan dinonaktifkan (tidak dihapus permanen). Lanjutkan?", "Nonaktifkan Alat",
                 JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (pilihan != JOptionPane.YES_OPTION) return;
-        // TODO: hapus dari database lewat InventarisService (detail_inventaris / barang_inventaris)
-        semuaAlat.remove(a);
-        terapkanFilter();
+        Admin admin = adminAktif();
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() { inventarisService.nonaktifkanUnit(admin, a.idUnit); return null; }
+            @Override protected void done() {
+                try { get(); muatDataInventaris(); }
+                catch (Exception e) { tampilkanOperasiGagal("Unit tidak dapat dinonaktifkan.", e); }
+            }
+        }.execute();
     }
 
     // =====================================================================
@@ -351,28 +357,28 @@ public class DataAlatAdminPanel extends JPanel {
 
         // --- form ---
         Font f = Theme.font(Font.PLAIN, 16);
-        HintField fNama = new HintField("Contoh: Kamera Canon EOS 2000", f);
+        HintField fNamaBarang = new HintField("Contoh: Kamera Canon EOS 2000", f);
+        HintField fNamaUnit = new HintField("Contoh: Kamera Canon Unit 1", f);
         HintField fKode = new HintField("Contoh: ALT005", f);
         HintField fTahun = new HintField("Contoh: 2024", f);
         DropdownField dKondisi = new DropdownField(PILIHAN_KONDISI, "Pilih Kondisi", FIELD_BG, null, f, 10, null);
-        HintField fJumlah = new HintField("Contoh: 5", f);
 
         if (edit) {
-            fNama.setText(lama.nama);
+            fNamaBarang.setText(lama.namaBarang);
+            fNamaUnit.setText(lama.nama);
             fKode.setText(lama.kode);
             fTahun.setText(String.valueOf(lama.tahun));
             dKondisi.setValue(lama.kondisi);
-            fJumlah.setText(String.valueOf(lama.jumlah));
         }
 
         JPanel form = new JPanel();
         form.setOpaque(false);
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        barisForm(form, "Nama Alat", kotakField(fNama));
+        barisForm(form, "Nama Barang", kotakField(fNamaBarang));
+        barisForm(form, "Nama Unit", kotakField(fNamaUnit));
         barisForm(form, "Kode Unik", kotakField(fKode));
         barisForm(form, "Tahun Masuk", kotakField(fTahun));
         barisForm(form, "Kondisi", ukuranField(dKondisi));
-        barisForm(form, "Jumlah", kotakField(fJumlah));
 
         JLabel lblError = new JLabel(" ");
         lblError.setFont(Theme.font(Font.PLAIN, 14));
@@ -396,43 +402,38 @@ public class DataAlatAdminPanel extends JPanel {
                 KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW);
 
         btnSimpan.addActionListener(e -> {
-            String nama = fNama.getText().trim();
+            String namaBarang = fNamaBarang.getText().trim();
+            String namaUnit = fNamaUnit.getText().trim();
             String kode = fKode.getText().trim();
             String tahunTxt = fTahun.getText().trim();
             String kondisi = dKondisi.getValue();
-            String jumlahTxt = fJumlah.getText().trim();
-
             String galat = null;
-            if (nama.isEmpty()) galat = "Nama alat wajib diisi.";
+            if (namaBarang.isEmpty()) galat = "Nama barang wajib diisi.";
+            else if (namaUnit.isEmpty()) galat = "Nama unit wajib diisi.";
             else if (kode.isEmpty()) galat = "Kode unik wajib diisi.";
-            else if (kodeSudahAda(kode, lama)) galat = "Kode unik sudah dipakai alat lain.";
-            else if (!tahunTxt.matches("\\d{4}")) galat = "Tahun masuk harus 4 digit, contoh: 2024.";
+            else if (tahunTxt.isEmpty()) galat = "Tahun masuk wajib diisi.";
             else if (kondisi == null) galat = "Pilih kondisi terlebih dahulu.";
-            else if (!jumlahTxt.matches("\\d{1,5}")) galat = "Jumlah harus berupa angka (0 atau lebih).";
             if (galat != null) {
                 lblError.setText(galat);
                 return;
             }
 
-            int tahun = Integer.parseInt(tahunTxt);
-            int jumlah = Integer.parseInt(jumlahTxt);
-
-            // TODO: simpan ke database lewat InventarisService (INSERT / UPDATE barang_inventaris & detail_inventaris)
-            if (edit) {
-                boolean statusOtomatis = "Tersedia".equals(lama.status) || "Tidak Tersedia".equals(lama.status);
-                lama.nama = nama;
-                lama.kode = kode;
-                lama.tahun = tahun;
-                lama.kondisi = kondisi;
-                lama.jumlah = jumlah;
-                lama.ikon = ikonDariNama(nama);
-                if (statusOtomatis) lama.status = hitungStatus(kondisi, jumlah);
-            } else {
-                semuaAlat.add(new Alat(kode, ikonDariNama(nama), tahun, nama, kondisi,
-                        hitungStatus(kondisi, jumlah), jumlah));
-            }
-            dialog.dispose();
-            terapkanFilter();
+            Admin admin;
+            try { admin = adminAktif(); }
+            catch (IllegalStateException ex) { lblError.setText(ex.getMessage()); return; }
+            btnSimpan.setEnabled(false);
+            new SwingWorker<Void, Void>() {
+                @Override protected Void doInBackground() {
+                    if (edit) inventarisService.ubahUnit(admin, lama.idUnit, namaBarang, namaUnit, kode, tahunTxt, kondisi);
+                    else inventarisService.tambahUnit(admin, namaBarang, namaUnit, kode, tahunTxt, kondisi);
+                    return null;
+                }
+                @Override protected void done() {
+                    btnSimpan.setEnabled(true);
+                    try { get(); dialog.dispose(); muatDataInventaris(); }
+                    catch (Exception e) { tampilkanOperasiGagal("Data unit tidak dapat disimpan.", e, lblError); }
+                }
+            }.execute();
         });
 
         dialog.setContentPane(isi);
@@ -447,16 +448,22 @@ public class DataAlatAdminPanel extends JPanel {
         }
     }
 
-    private boolean kodeSudahAda(String kode, Alat kecuali) {
-        for (Alat a : semuaAlat) {
-            if (a != kecuali && a.kode.equalsIgnoreCase(kode)) return true;
-        }
-        return false;
+    private Admin adminAktif() {
+        if (!(SesiPengguna.getPengguna() instanceof Admin)) throw new IllegalStateException("Sesi admin tidak ditemukan. Silakan login kembali.");
+        return (Admin) SesiPengguna.getPengguna();
     }
 
-    /** Alat baik & masih ada stok -> Tersedia; selain itu Tidak Tersedia. */
-    private static String hitungStatus(String kondisi, int jumlah) {
-        return "Baik".equals(kondisi) && jumlah > 0 ? "Tersedia" : "Tidak Tersedia";
+    private void tampilkanOperasiGagal(String pesan, Exception e) { tampilkanOperasiGagal(pesan, e, null); }
+    private void tampilkanOperasiGagal(String pesan, Exception e, JLabel lblError) {
+        Throwable sebab = e.getCause() == null ? e : e.getCause();
+        if (sebab instanceof IllegalArgumentException) {
+            if (lblError != null) lblError.setText(sebab.getMessage());
+            else JOptionPane.showMessageDialog(this, sebab.getMessage(), "Validasi", JOptionPane.WARNING_MESSAGE);
+        } else tampilkanInfrastruktur(pesan, e);
+    }
+
+    private void tampilkanInfrastruktur(String pesan, Exception e) {
+        JOptionPane.showMessageDialog(this, pesan + " " + (e.getCause() == null ? "" : e.getCause().getMessage()), "Kesalahan", JOptionPane.ERROR_MESSAGE);
     }
 
     private static String ikonDariNama(String nama) {
@@ -497,15 +504,14 @@ public class DataAlatAdminPanel extends JPanel {
     // =====================================================================
     /** Satu baris unit inventaris dari database. */
     private static class Alat {
-        String kode, ikon, nama, kondisi, status;
+        int idUnit;
+        String namaBarang, kode, ikon, nama, kondisi, status;
         int tahun, jumlah;
         BufferedImage gambar;
 
-        Alat(String kode, String ikon, int tahun, String nama, String kondisi, String status, int jumlah) {
-            this(kode, ikon, tahun, nama, kondisi, status, jumlah, null);
-        }
-
-        Alat(String kode, String ikon, int tahun, String nama, String kondisi, String status, int jumlah, BufferedImage gambar) {
+        Alat(int idUnit, String namaBarang, String kode, String ikon, int tahun, String nama, String kondisi, String status, int jumlah, BufferedImage gambar) {
+            this.idUnit = idUnit;
+            this.namaBarang = namaBarang;
             this.kode = kode;
             this.ikon = ikon;
             this.tahun = tahun;
@@ -656,7 +662,7 @@ public class DataAlatAdminPanel extends JPanel {
         }
     }
 
-    /** Dua tombol bulat: Edit (olive) dan Hapus (merah). Klik dideteksi di tabel (tombolAksiDi). */
+    /** Dua tombol bulat: Edit (olive) dan Nonaktifkan (merah). */
     private static class AksiCell extends JComponent {
         @Override
         protected void paintComponent(Graphics g) {
@@ -684,7 +690,7 @@ public class DataAlatAdminPanel extends JPanel {
             g2.drawLine((int) Math.round(ex - 2), (int) Math.round(cy + 2),
                     (int) Math.round(ex + 7), (int) Math.round(cy - 7));
 
-            // --- Hapus ---
+            // --- Nonaktifkan ---
             double dx = cx + AKSI_GAP;
             g2.setColor(MERAH);
             g2.fill(new Ellipse2D.Double(dx - AKSI_R, cy - AKSI_R, AKSI_R * 2, AKSI_R * 2));

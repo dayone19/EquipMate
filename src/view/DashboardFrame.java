@@ -290,6 +290,7 @@ public class DashboardFrame extends JFrame {
                     lblMenunggu.setText(String.valueOf(menunggu));
                     daftarUnit.clear();
                     for (DetailInventaris unit : units) {
+                        if ("Dihapus".equalsIgnoreCase(unit.getStatusBarang().getStatusBarang())) continue;
                         String nama = unit.getNamaUnit() == null || unit.getNamaUnit().isBlank()
                                 ? unit.getBarang().getNama() : unit.getNamaUnit();
                         daftarUnit.add(new String[]{nama, "Kode: " + unit.getKodeInventaris() + " • " + unit.getStatusBarang().getStatusBarang(),

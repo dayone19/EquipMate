@@ -78,6 +78,7 @@ public class InventarisMahasiswaPanel extends JPanel {
             @Override protected List<Alat> doInBackground() {
                 List<Alat> hasil = new ArrayList<>();
                 for (DetailInventaris unit : inventarisService.getDaftarUnit()) {
+                    if ("Dihapus".equalsIgnoreCase(unit.getStatusBarang().getStatusBarang())) continue;
                     String nama = unit.getNamaUnit() == null || unit.getNamaUnit().isBlank()
                             ? unit.getBarang().getNama() : unit.getNamaUnit();
                     hasil.add(new Alat(unit.getIdUnit(), unit.getKodeInventaris(), ikonUntuk(nama), unit.getBarang().getTahunMasuk(),

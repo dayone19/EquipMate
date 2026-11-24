@@ -12,6 +12,7 @@ public class PengajuanPeminjaman {
     private LocalDate tanggalRencanaPinjam;
     private LocalDate tanggalRencanaKembali;
     private StatusPengajuan status;
+    private String statusPeminjaman;
     private String alasanPenolakan; // null jika tidak ditolak
     private List<DetailPengajuan> daftarDetail = new ArrayList<>();
 
@@ -82,6 +83,10 @@ public class PengajuanPeminjaman {
     public StatusPengajuan getStatus() {
         return status;
     }
+
+    public String getStatusPeminjaman() { return statusPeminjaman; }
+
+    public void setStatusPeminjaman(String statusPeminjaman) { this.statusPeminjaman = statusPeminjaman; }
 
     public void setStatus(StatusPengajuan status) {
         this.status = status;

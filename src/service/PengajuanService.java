@@ -4,6 +4,7 @@ import config.DatabaseConnection;
 import dao.DetailInventarisDAO;
 import dao.DetailPengajuanDAO;
 import dao.PengajuanPeminjamanDAO;
+import dao.UserDAO;
 import model.DetailInventaris;
 import model.DetailPengajuan;
 import model.Mahasiswa;
@@ -21,29 +22,25 @@ public class PengajuanService {
     private final PengajuanPeminjamanDAO pengajuanDAO;
     private final DetailPengajuanDAO detailDAO;
     private final DetailInventarisDAO inventarisDAO;
+    private final UserDAO userDAO;
 
-    public PengajuanService() { this(new PengajuanPeminjamanDAO(), new DetailPengajuanDAO(), new DetailInventarisDAO()); }
+    public PengajuanService() { this(new PengajuanPeminjamanDAO(), new DetailPengajuanDAO(), new DetailInventarisDAO(), new UserDAO()); }
 
     public PengajuanService(PengajuanPeminjamanDAO pengajuanDAO, DetailPengajuanDAO detailDAO, DetailInventarisDAO inventarisDAO) {
+        this(pengajuanDAO, detailDAO, inventarisDAO, new UserDAO());
+    }
+
+    public PengajuanService(PengajuanPeminjamanDAO pengajuanDAO, DetailPengajuanDAO detailDAO, DetailInventarisDAO inventarisDAO, UserDAO userDAO) {
         this.pengajuanDAO = Objects.requireNonNull(pengajuanDAO);
         this.detailDAO = Objects.requireNonNull(detailDAO);
         this.inventarisDAO = Objects.requireNonNull(inventarisDAO);
+        this.userDAO = Objects.requireNonNull(userDAO);
     }
 
     /** Data pengajuan beserta nama unit untuk tampilan admin. */
     public List<PengajuanPeminjaman> getDaftarPengajuan() {
         try {
-            List<PengajuanPeminjaman> hasil = pengajuanDAO.getAll();
-            for (PengajuanPeminjaman pengajuan : hasil) {
-                for (DetailPengajuan detail : detailDAO.getByPengajuanId(pengajuan.getIdPengajuan())) {
-                    DetailInventaris unit = inventarisDAO.getById(detail.getUnit().getIdUnit());
-                    if (unit != null) {
-                        detail.setUnit(unit);
-                        pengajuan.tambahDetail(detail);
-                    }
-                }
-            }
-            return hasil;
+            return pengajuanDAO.getAll();
         } catch (SQLException e) {
             throw new IllegalStateException("Gagal memuat daftar pengajuan.", e);
         }
@@ -66,8 +63,12 @@ public class PengajuanService {
         try (Connection c = DatabaseConnection.getConnection()) {
             c.setAutoCommit(false);
             try {
+                if (!userDAO.isAktif(c, mahasiswa.getNim())) throw new IllegalArgumentException("Akun mahasiswa sudah tidak aktif.");
                 String[] keadaanUnit = inventarisDAO.getStatusKondisiForUpdate(c, idUnit);
                 if (keadaanUnit == null) throw new IllegalArgumentException("Unit inventaris tidak ditemukan.");
+                String penggunaanAktif = inventarisDAO.getPenggunaanAktifForUpdate(c, idUnit);
+                if ("Dipinjam".equalsIgnoreCase(penggunaanAktif)) throw new IllegalArgumentException("Unit sedang dipinjam.");
+                if ("Diajukan".equalsIgnoreCase(penggunaanAktif)) throw new IllegalArgumentException("Unit sedang diajukan.");
                 if (!"Tersedia".equalsIgnoreCase(keadaanUnit[0]) || !"Baik".equalsIgnoreCase(keadaanUnit[1])) {
                     throw new IllegalArgumentException("Unit ini tidak tersedia untuk diajukan.");
                 }

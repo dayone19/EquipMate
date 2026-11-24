@@ -5,39 +5,81 @@ import model.*;
 
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
-/** DAO pencatatan pengembalian dan daftar peminjaman yang masih berlangsung. */
+/** DAO pencatatan pengembalian dan pembacaan daftar pinjaman aktif. */
 public class PengembalianDAO {
+    private static final String DAFTAR_AKTIF = """
+            SELECT pm.id_peminjaman,pm.id_pengajuan,pm.id_admin,pm.tanggal_pinjam,pm.tanggal_kembali,
+                   pm.id_status_peminjaman,sp.nama_status AS status_peminjaman,
+                   m.nim,m.nama_lengkap,pp.alasan_pengajuan,pp.tanggal_pengajuan,
+                   pp.tanggal_rencana_pinjam,pp.tanggal_rencana_kembali,pp.id_status_pengajuan,
+                   dp.id_detail_pengajuan,di.id_unit,di.kode_inventaris,
+                   COALESCE(NULLIF(di.nama_unit,''),bi.nama) AS nama_unit,
+                   bi.id_barang,bi.nama AS nama_barang,bi.tahun_masuk,bi.jumlah,
+                   kb.id_kondisi,kb.jenis_kondisi,sb.id_status_barang,sb.status_barang
+            FROM peminjaman_barang pm
+            JOIN status_peminjaman sp ON sp.id_status_peminjaman=pm.id_status_peminjaman
+            JOIN pengajuan_peminjaman pp ON pp.id_pengajuan=pm.id_pengajuan
+            JOIN users m ON m.nim=pp.id_mahasiswa
+            JOIN detail_pengajuan dp ON dp.id_pengajuan=pp.id_pengajuan
+            JOIN detail_inventaris di ON di.id_unit=dp.id_unit
+            JOIN barang_inventaris bi ON bi.id_barang=di.id_barang
+            JOIN kondisi_barang kb ON kb.id_kondisi=di.id_kondisi
+            JOIN status_barang sb ON sb.id_status_barang=di.id_status_barang
+            WHERE LOWER(sp.nama_status)='dipinjam'
+            """;
+
     public List<Peminjaman> getPeminjamanAktif() throws SQLException {
-        String sql = """
-                SELECT pm.id_peminjaman, pm.id_pengajuan, pm.id_admin, pm.tanggal_pinjam, pm.tanggal_kembali,
-                       pm.id_status_peminjaman, sp.nama_status, um.id AS id_user, um.nim, um.nama_lengkap,
-                       pp.alasan_pengajuan, pp.tanggal_pengajuan, pp.tanggal_rencana_pinjam,
-                       pp.tanggal_rencana_kembali, pp.id_status_pengajuan
-                FROM peminjaman_barang pm
-                JOIN status_peminjaman sp ON pm.id_status_peminjaman=sp.id_status_peminjaman
-                JOIN pengajuan_peminjaman pp ON pm.id_pengajuan=pp.id_pengajuan
-                JOIN users um ON pp.id_mahasiswa=um.nim
-                WHERE LOWER(sp.nama_status)='dipinjam'
-                ORDER BY pm.tanggal_kembali, pm.id_peminjaman
-                """;
-        List<Peminjaman> hasil = new ArrayList<>();
-        try (Connection c = DatabaseConnection.getConnection(); PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                Mahasiswa m = new Mahasiswa(rs.getString("nim"), rs.getString("nama_lengkap"));
-                StatusPengajuan sp = new StatusPengajuan(rs.getInt("id_status_pengajuan"), "Disetujui");
-                PengajuanPeminjaman p = new PengajuanPeminjaman(rs.getInt("id_pengajuan"), m, rs.getString("alasan_pengajuan"),
-                        rs.getDate("tanggal_pengajuan").toLocalDate(), rs.getDate("tanggal_rencana_pinjam").toLocalDate(),
-                        rs.getDate("tanggal_rencana_kembali").toLocalDate(), sp, null);
-                Admin admin = new Admin(0, rs.getString("id_admin"), "", null, null, null, null);
-                StatusPeminjaman status = new StatusPeminjaman(rs.getInt("id_status_peminjaman"), rs.getString("nama_status"));
-                hasil.add(new Peminjaman(rs.getInt("id_peminjaman"), p, admin, rs.getDate("tanggal_pinjam").toLocalDate(),
-                        rs.getDate("tanggal_kembali").toLocalDate(), status));
+        try (Connection c = DatabaseConnection.getConnection(); PreparedStatement ps = c.prepareStatement(
+                DAFTAR_AKTIF + " ORDER BY pm.tanggal_kembali,pm.id_peminjaman,di.id_unit")) {
+            try (ResultSet rs = ps.executeQuery()) { return kelompokkan(rs); }
+        }
+    }
+
+    public Peminjaman getPeminjamanAktif(Connection c, int id) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(DAFTAR_AKTIF + " AND pm.id_peminjaman=? ORDER BY di.id_unit FOR UPDATE")) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Peminjaman> hasil = kelompokkan(rs);
+                return hasil.isEmpty() ? null : hasil.get(0);
             }
         }
-        return hasil;
     }
+
+    private static List<Peminjaman> kelompokkan(ResultSet rs) throws SQLException {
+        Map<Integer, Peminjaman> map = new LinkedHashMap<>();
+        while (rs.next()) {
+            int id = rs.getInt("id_peminjaman");
+            Peminjaman pinjaman = map.get(id);
+            if (pinjaman == null) {
+                Mahasiswa mahasiswa = new Mahasiswa(rs.getString("nim"), rs.getString("nama_lengkap"));
+                StatusPengajuan statusPengajuan = new StatusPengajuan(rs.getInt("id_status_pengajuan"), "Disetujui");
+                PengajuanPeminjaman pengajuan = new PengajuanPeminjaman(rs.getInt("id_pengajuan"), mahasiswa,
+                        rs.getString("alasan_pengajuan"), tanggal(rs.getDate("tanggal_pengajuan")),
+                        tanggal(rs.getDate("tanggal_rencana_pinjam")), tanggal(rs.getDate("tanggal_rencana_kembali")),
+                        statusPengajuan, null);
+                Admin admin = new Admin(0, rs.getString("id_admin"), "", null, null, null, null);
+                StatusPeminjaman status = new StatusPeminjaman(rs.getInt("id_status_peminjaman"), rs.getString("status_peminjaman"));
+                pinjaman = new Peminjaman(id, pengajuan, admin, tanggal(rs.getDate("tanggal_pinjam")),
+                        tanggal(rs.getDate("tanggal_kembali")), status);
+                map.put(id, pinjaman);
+            }
+            int unitId = rs.getInt("id_unit");
+            DetailInventaris unit = new DetailInventaris(unitId, rs.getString("kode_inventaris"),
+                    rs.getString("nama_unit"), null,
+                    new BarangInventaris(rs.getInt("id_barang"), rs.getString("nama_barang"), rs.getInt("tahun_masuk"), rs.getInt("jumlah")),
+                    new KondisiBarang(rs.getInt("id_kondisi"), rs.getString("jenis_kondisi")),
+                    new StatusBarang(rs.getInt("id_status_barang"), rs.getString("status_barang")));
+            pinjaman.getPengajuan().tambahDetail(new DetailPengajuan(rs.getInt("id_detail_pengajuan"),
+                    rs.getInt("id_pengajuan"), unit));
+        }
+        return new ArrayList<>(map.values());
+    }
+
+    private static java.time.LocalDate tanggal(Date d) { return d == null ? null : d.toLocalDate(); }
 
     public boolean exists(Connection c, int idPeminjaman) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM peminjaman_barang pm JOIN status_peminjaman sp ON pm.id_status_peminjaman=sp.id_status_peminjaman WHERE pm.id_peminjaman=? AND LOWER(sp.nama_status)='dipinjam' FOR UPDATE")) {

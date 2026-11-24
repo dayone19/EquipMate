@@ -104,7 +104,9 @@ public class PengajuanAdminPanel extends JPanel {
                     rows.add(new Pengajuan(p.getIdPengajuan(), p.getTanggalPengajuan().format(fmt),
                             p.getMahasiswa().getNamaLengkap(), namaUnit.isEmpty() ? "-" : String.join(", ", namaUnit),
                             p.getTanggalRencanaPinjam().format(fmt), p.getTanggalRencanaKembali().format(fmt),
-                            p.getStatus().getNamaStatus(), p.getAlasanPengajuan(), p.getAlasanPenolakan()));
+                            "Disetujui".equalsIgnoreCase(p.getStatus().getNamaStatus())
+                                    && "Dipinjam".equalsIgnoreCase(p.getStatusPeminjaman()) ? ST_DIPINJAM : p.getStatus().getNamaStatus(),
+                            p.getAlasanPengajuan(), p.getAlasanPenolakan()));
                 }
                 return rows;
             }

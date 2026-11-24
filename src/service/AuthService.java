@@ -57,6 +57,32 @@ public class AuthService {
         return user;
     }
 
+    /** Ganti sandi dengan sandi saat ini; tidak membuka atau mengubah sesi pengguna. */
+    public void ubahSandiDenganSandiSekarang(String nim, char[] sandiSekarang,
+                                             char[] sandiBaru, char[] konfirmasi) {
+        try {
+            String nimBersih = ValidasiGantiSandi.validasi(nim, sandiSekarang, sandiBaru, konfirmasi);
+            User user = cariUser(nimBersih);
+            String hashLama = user == null ? HashPembanding.NILAI : user.getKataSandi();
+            boolean cocok = PasswordHasher.verify(sandiSekarang, hashLama);
+            if (!(user instanceof model.Mahasiswa) || !user.isAktif() || !cocok) {
+                throw new IllegalArgumentException("NIM atau password sekarang salah.");
+            }
+            String hashBaru = PasswordHasher.hash(sandiBaru);
+            try (java.sql.Connection c = config.DatabaseConnection.getConnection()) {
+                if (!userDAO.ubahSandiJikaMasihSama(c, nimBersih, hashLama, hashBaru)) {
+                    throw new IllegalArgumentException("NIM atau password sekarang salah.");
+                }
+            } catch (java.sql.SQLException e) {
+                throw new IllegalStateException("Gagal mengubah password.", e);
+            }
+        } finally {
+            if (sandiSekarang != null) java.util.Arrays.fill(sandiSekarang, '\0');
+            if (sandiBaru != null) java.util.Arrays.fill(sandiBaru, '\0');
+            if (konfirmasi != null) java.util.Arrays.fill(konfirmasi, '\0');
+        }
+    }
+
     // memutuskan sesi pengguna yang sedang login
     public void logout() {
         SesiPengguna.akhiri();

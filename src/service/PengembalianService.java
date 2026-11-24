@@ -38,16 +38,7 @@ public class PengembalianService {
     }
 
     public List<Peminjaman> getDaftarPeminjamanAktif() {
-        try {
-            List<Peminjaman> hasil = pengembalianDAO.getPeminjamanAktif();
-            for (Peminjaman pinjaman : hasil) {
-                for (model.DetailPengajuan detail : detailPengajuanDAO.getByPengajuanId(pinjaman.getPengajuan().getIdPengajuan())) {
-                    model.DetailInventaris unit = inventarisDAO.getById(detail.getUnit().getIdUnit());
-                    if (unit != null) { detail.setUnit(unit); pinjaman.getPengajuan().tambahDetail(detail); }
-                }
-            }
-            return hasil;
-        }
+        try { return pengembalianDAO.getPeminjamanAktif(); }
         catch (SQLException e) { throw new IllegalStateException("Gagal memuat daftar peminjaman aktif.", e); }
     }
 
@@ -58,12 +49,12 @@ public class PengembalianService {
 
     /** Catat kondisi setiap unit, ubah statusnya, dan selesaikan pinjaman atomik. */
     public void catatPengembalian(int idPeminjaman, Admin admin, Map<Integer, Integer> kondisiPerUnit) {
-        pastikanAdminAktif(admin);
+        OtorisasiAdmin.pastikanAdminAktif(admin);
         if (idPeminjaman <= 0) throw new IllegalArgumentException("ID peminjaman tidak valid.");
         Objects.requireNonNull(kondisiPerUnit, "Kondisi tiap unit harus diisi.");
         dalamTransaksi(c -> {
             if (!pengembalianDAO.exists(c, idPeminjaman)) throw new IllegalArgumentException("Peminjaman tidak aktif atau sudah dikembalikan.");
-            Peminjaman pinjaman = getPinjamanAktif(idPeminjaman);
+            Peminjaman pinjaman = pengembalianDAO.getPeminjamanAktif(c, idPeminjaman);
             if (pinjaman == null) throw new IllegalArgumentException("Peminjaman tidak ditemukan.");
             List<Integer> unitIds = detailPengajuanDAO.getUnitIds(c, pinjaman.getPengajuan().getIdPengajuan());
             if (unitIds.isEmpty()) throw new IllegalArgumentException("Peminjaman tidak memiliki unit inventaris.");
@@ -81,20 +72,6 @@ public class PengembalianService {
             if (!pengembalianDAO.setSelesai(c, idPeminjaman)) throw new IllegalArgumentException("Peminjaman sudah diproses admin lain.");
             return null;
         });
-    }
-
-    private Peminjaman getPinjamanAktif(int id) {
-        try {
-            for (Peminjaman p : pengembalianDAO.getPeminjamanAktif()) if (p.getIdPeminjaman() == id) return p;
-            return null;
-        } catch (SQLException e) { throw new IllegalStateException("Gagal membaca data peminjaman.", e); }
-    }
-
-    private static void pastikanAdminAktif(Admin admin) {
-        if (admin == null || !(SesiPengguna.getPengguna() instanceof Admin) || admin.getNim() == null
-                || !admin.getNim().equals(SesiPengguna.getPengguna().getNim())) {
-            throw new IllegalArgumentException("Aksi ini hanya dapat dilakukan oleh admin yang sedang login.");
-        }
     }
 
     private static <T> T dalamTransaksi(Operasi<T> operasi) {

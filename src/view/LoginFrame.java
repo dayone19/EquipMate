@@ -7,6 +7,8 @@ import service.AuthService;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
 import java.io.InputStream;
 import java.net.URL;
@@ -68,6 +70,11 @@ public class LoginFrame extends JFrame {
 
         btnLogin.addActionListener(e -> prosesLogin());
         getRootPane().setDefaultButton(btnLogin); // tombol Enter = Login
+        lblForgot.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent e) {
+                new LupaPasswordDialog(LoginFrame.this).setVisible(true);
+            }
+        });
 
         // supaya kolom NIM tidak langsung fokus (placeholder & tampilan sama seperti desain)
         root.setFocusable(true);
@@ -218,6 +225,14 @@ public class LoginFrame extends JFrame {
     public JPasswordField getTxtPassword() { return txtPassword; }
     public JButton getBtnLogin() { return btnLogin; }
     public JLabel getLblForgot() { return lblForgot; }
+
+    void passwordBerhasilDiubah(String nim) {
+        txtNim.setText(nim);
+        txtPassword.setText("");
+        JOptionPane.showMessageDialog(this, "Password berhasil diubah. Silakan login dengan password baru.",
+                "Password berhasil diubah", JOptionPane.INFORMATION_MESSAGE);
+        txtPassword.requestFocusInWindow();
+    }
 
     // ================= FONT =================
     private static Font loadFont(String path) {
@@ -423,7 +438,7 @@ public class LoginFrame extends JFrame {
     }
 
     // Isi NIM //
-    private static class HintTextField extends JTextField {
+    static class HintTextField extends JTextField {
         private final String hint;
 
         HintTextField(String hint) {
@@ -448,7 +463,7 @@ public class LoginFrame extends JFrame {
     }
 
     // Isi password //
-    private static class HintPasswordField extends JPasswordField {
+    static class HintPasswordField extends JPasswordField {
         private final String hint;
 
         HintPasswordField(String hint) {
@@ -468,7 +483,7 @@ public class LoginFrame extends JFrame {
             g2.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), 8, 8));
             g2.dispose();
             super.paintComponent(g);
-            paintHint(g, this, hint, getPassword().length == 0);
+            paintHint(g, this, hint, getDocument().getLength() == 0);
         }
     }
 

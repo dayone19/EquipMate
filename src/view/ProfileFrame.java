@@ -1,6 +1,10 @@
 package view;
 
 import model.User;
+import model.DetailRiwayat;
+import model.HasilHalaman;
+import model.RiwayatMahasiswa;
+import service.RiwayatService;
 import service.SesiPengguna;
 
 import javax.swing.*;
@@ -17,13 +21,13 @@ import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.List;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Halaman Profile: sapaan pengguna + Riwayat Peminjaman.
  * Navbar memakai NavbarPanel yang sudah ada (tidak diduplikasi).
  *
- * CATATAN: data riwayat masih DUMMY (lihat muatDataDummy()).
- * Ganti dengan hasil PeminjamanService / DAO setelah struktur tabel equipmate_baru dipastikan.
+ * Riwayat pengajuan dimuat berdasarkan sesi mahasiswa aktif.
  */
 public class ProfileFrame extends JFrame {
 
@@ -45,6 +49,12 @@ public class ProfileFrame extends JFrame {
 
     private final List<Riwayat> semuaRiwayat = new ArrayList<>();
     private final RiwayatModel model = new RiwayatModel();
+    private final RiwayatService riwayatService = new RiwayatService();
+    private final JLabel lblKeadaan = new JLabel(" ");
+    private final JLabel lblHalaman = new JLabel("Halaman 1");
+    private PanahButton tombolSebelumnya, tombolBerikutnya;
+    private int halaman = 1, jumlahHalaman = 1;
+    private static final DateTimeFormatter FORMAT_TANGGAL = DateTimeFormatter.ofPattern("d/M/uuuu");
     private JTable tabel;
 
     public ProfileFrame() {
@@ -57,36 +67,71 @@ public class ProfileFrame extends JFrame {
         root.add(buatKonten(), BorderLayout.CENTER);
         setContentPane(root);
 
-        muatDataDummy();
-        model.setData(semuaRiwayat);
-
         setSize(1280, 800);
         setLocationRelativeTo(null);
+        muatHalaman();
     }
 
     // =====================================================================
-    //  DATA DUMMY
-    //  Nama alat / kode dipakai dari contoh desain. Kondisi selalu "Baik".
-    //  TODO: ganti dengan data asli equipmate_baru (peminjaman + detail_inventaris + barang).
+    //  Data sesi mahasiswa
     // =====================================================================
-    private void muatDataDummy() {
-        User user = SesiPengguna.getPengguna();
-        String peminjam = user != null ? user.getNamaLengkap() : "Farah Al Faris Pane";
-        semuaRiwayat.add(new Riwayat("3/11/2026", "5/11/2026", "Kamera Canon EOS 2000", "K191904", "Baik", 1, "Disetujui", peminjam, null));
-        semuaRiwayat.add(new Riwayat("2/11/2026", "6/11/2026", "Laptop ASUS Vivobook",  "L191904", "Baik", 1, "Ditolak",   peminjam,
-                "Gaboleh dipinjam!!!! kalo mau beli sendiri."));
-        semuaRiwayat.add(new Riwayat("3/11/2026", "5/11/2026", "Kamera Canon EOS 2000", "K191905", "Baik", 1, "Menunggu",  peminjam, null));
-        semuaRiwayat.add(new Riwayat("2/11/2026", "6/11/2026", "Laptop ASUS Vivobook",  "L191905", "Baik", 1, "Dipinjam",  peminjam, null));
+    private void muatHalaman() {
+        lblKeadaan.setText("Memuat riwayat...");
+        tombolSebelumnya.setEnabled(false);
+        tombolBerikutnya.setEnabled(false);
+        new SwingWorker<HasilHalaman<RiwayatMahasiswa>, Void>() {
+            @Override protected HasilHalaman<RiwayatMahasiswa> doInBackground() {
+                return riwayatService.getRiwayatSaya(halaman);
+            }
+            @Override protected void done() {
+                try {
+                    HasilHalaman<RiwayatMahasiswa> hasil = get();
+                    semuaRiwayat.clear();
+                    for (RiwayatMahasiswa r : hasil.getData()) semuaRiwayat.add(dariModel(r));
+                    model.setData(semuaRiwayat);
+                    jumlahHalaman = hasil.getJumlahHalaman(RiwayatService.UKURAN_HALAMAN);
+                    lblHalaman.setText("Halaman " + halaman + " dari " + jumlahHalaman);
+                    lblKeadaan.setText(hasil.getData().isEmpty() ? "Belum ada pengajuan." : " ");
+                } catch (Exception e) {
+                    Throwable t = e;
+                    while (t.getCause() != null) t = t.getCause();
+                    if (t instanceof IllegalStateException) {
+                        JOptionPane.showMessageDialog(ProfileFrame.this, "Sesi tidak valid. Silakan login kembali.", "Sesi berakhir", JOptionPane.WARNING_MESSAGE);
+                        SesiPengguna.akhiri();
+                        new LoginFrame().setVisible(true);
+                        dispose();
+                    } else if (t instanceof IllegalArgumentException || t instanceof IllegalStateException) {
+                        lblKeadaan.setText("Riwayat gagal dimuat: " + t.getMessage());
+                    } else lblKeadaan.setText("Riwayat gagal dimuat. Periksa koneksi database.");
+                } finally {
+                    tombolSebelumnya.setEnabled(halaman > 1);
+                    tombolBerikutnya.setEnabled(halaman < jumlahHalaman);
+                }
+            }
+        }.execute();
     }
+
+    private static Riwayat dariModel(RiwayatMahasiswa r) {
+        List<String> nama = new ArrayList<>(), kode = new ArrayList<>(), kondisi = new ArrayList<>();
+        for (DetailRiwayat d : r.getUnit()) {
+            nama.add(d.getNama()); kode.add(d.getKode());
+            kondisi.add(d.getKode() + ": " + (d.getKondisi() == null ? "-" : d.getKondisi()));
+        }
+        return new Riwayat(tanggal(r.getTanggalPinjam()), tanggal(r.getTanggalKembali()),
+                nama.isEmpty() ? "-" : String.join(", ", nama), String.join(", ", kode),
+                kondisi.isEmpty() ? "-" : String.join("; ", kondisi), r.getUnit().size(),
+                r.getStatus(), SesiPengguna.getPengguna().getNamaLengkap(), r.getAlasanPenolakan());
+    }
+
+    private static String tanggal(java.time.LocalDate d) { return d == null ? "-" : FORMAT_TANGGAL.format(d); }
 
     /** Dipanggil saat tombol "Lihat detail" diklik -> tampilkan popup detail peminjaman. */
     protected void lihatDetail(Riwayat r) {
         tampilkanDetail(r);
     }
 
-    /** Hook pagination (belum ada data bertingkat). */
-    protected void halamanSebelumnya() { /* TODO */ }
-    protected void halamanBerikutnya() { /* TODO */ }
+    protected void halamanSebelumnya() { if (halaman > 1) { halaman--; muatHalaman(); } }
+    protected void halamanBerikutnya() { if (halaman < jumlahHalaman) { halaman++; muatHalaman(); } }
 
     // =====================================================================
     //  LAYOUT
@@ -98,10 +143,10 @@ public class ProfileFrame extends JFrame {
 
         // --- sapaan ---
         User user = SesiPengguna.getPengguna();
-        String nama = user != null ? user.getNamaLengkap() : "Farah Al Faris Pane";
+        String nama = user != null ? user.getNamaLengkap() : "Mahasiswa";
         String peran = user != null
                 ? (user.getTipeAkun() + " - " + user.getJabatan()).toUpperCase()
-                : "SEKRETARIS - KOM A 2025";
+                : "MAHASISWA";
 
         JPanel atas = new JPanel();
         atas.setOpaque(false);
@@ -130,6 +175,8 @@ public class ProfileFrame extends JFrame {
         atas.add(lblPeran);
         atas.add(Box.createVerticalStrut(8));
         atas.add(riwayat);
+        lblKeadaan.setForeground(Theme.TITLE_GREEN);
+        atas.add(lblKeadaan);
         konten.add(atas, BorderLayout.NORTH);
 
         konten.add(buatTabel(), BorderLayout.CENTER);
@@ -141,16 +188,13 @@ public class ProfileFrame extends JFrame {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         p.setOpaque(false);
         p.setBorder(new EmptyBorder(10, 8, 0, 0));
-        PanahButton kiri = new PanahButton(true);
-        PanahButton kanan = new PanahButton(false);
-        kiri.addMouseListener(new MouseAdapter() {
-            @Override public void mouseClicked(MouseEvent e) { halamanSebelumnya(); }
-        });
-        kanan.addMouseListener(new MouseAdapter() {
-            @Override public void mouseClicked(MouseEvent e) { halamanBerikutnya(); }
-        });
-        p.add(kiri);
-        p.add(kanan);
+        tombolSebelumnya = new PanahButton(true);
+        tombolBerikutnya = new PanahButton(false);
+        tombolSebelumnya.addMouseListener(new MouseAdapter() { @Override public void mouseClicked(MouseEvent e) { if (tombolSebelumnya.isEnabled()) halamanSebelumnya(); } });
+        tombolBerikutnya.addMouseListener(new MouseAdapter() { @Override public void mouseClicked(MouseEvent e) { if (tombolBerikutnya.isEnabled()) halamanBerikutnya(); } });
+        p.add(tombolSebelumnya);
+        p.add(lblHalaman);
+        p.add(tombolBerikutnya);
         return p;
     }
 
@@ -302,6 +346,7 @@ public class ProfileFrame extends JFrame {
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
 
         tambahBaris(form, "Nama", r.namaPeminjam, false);
+        tambahBaris(form, "Unit dan kondisi", r.kode + " — " + r.kondisi, true);
         tambahBaris(form, "Tanggal Pinjam", r.tglPinjam, false);
         tambahBaris(form, "Tanggal Kembali", r.tglKembali, false);
         tambahBaris(form, "Status", "Dipinjam".equals(r.status) ? "Sedang dipinjam" : r.status, false);
@@ -395,7 +440,8 @@ public class ProfileFrame extends JFrame {
 
     private static Color warnaStatus(String status) {
         switch (status) {
-            case "Disetujui": return HIJAU;
+            case "Disetujui":
+            case "Selesai":   return HIJAU;
             case "Ditolak":   return MERAH;
             case "Menunggu":  return ORANYE;
             default:          return UNGU; // Dipinjam
@@ -405,7 +451,7 @@ public class ProfileFrame extends JFrame {
     // =====================================================================
     //  MODEL
     // =====================================================================
-    /** Satu baris riwayat peminjaman (dummy). */
+    /** Satu baris pengajuan beserta unit-unitnya. */
     protected static class Riwayat {
         final String tglPinjam, tglKembali, namaAlat, kode, kondisi, status, namaPeminjam, alasanPenolakan;
         final int jumlah;
@@ -648,7 +694,7 @@ public class ProfileFrame extends JFrame {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             int s = Math.min(getWidth(), getHeight());
-            g2.setColor(PANAH);
+            g2.setColor(isEnabled() ? PANAH : Theme.SAGE);
             g2.fill(new Ellipse2D.Double(0, 0, s, s));
             g2.setColor(Color.WHITE);
             g2.setStroke(new BasicStroke(4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
