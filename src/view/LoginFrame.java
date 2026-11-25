@@ -19,7 +19,7 @@ import java.util.logging.Logger;
 
 public class LoginFrame extends JFrame {
 
-    // ====== Warna ======
+    // Warna
     private static final Color OLIVE        = new Color(0x56, 0x63, 0x25);
     private static final Color TITLE_GREEN  = new Color(0x3A, 0x4A, 0x10);
     private static final Color CREAM        = new Color(0xF8, 0xFF, 0xE5);
@@ -34,24 +34,24 @@ public class LoginFrame extends JFrame {
     private static final Color TAB_SOFT_TEXT  = new Color(0x5C, 0x6B, 0x2E); // teks tab non-aktif
     private static final int   BTN_DEPTH      = 3; // tebal bayangan tombol
 
-    // ====== Skala ukuran (1.0 = asli, makin kecil makin mungil) ======
+    // Skala ukuran
     private static final double SCALE = 0.8;
     private static int s(int v) { return (int) Math.round(v * SCALE); }
 
-    // ====== Font ======
+    // Font
     private static final boolean JOSEFIN_INSTALLED = Arrays.asList(
             GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()
     ).contains("Josefin Sans");
     private static final Font FONT_REGULAR = loadFont("/fonts/JosefinSans-Regular.ttf");
     private static final Font FONT_BOLD = loadFont("/fonts/JosefinSans-Bold.ttf");
 
-    // ====== Komponen ======
+    // Komponen
     private final HintTextField txtNim = new HintTextField("masukkan nim");
     private final HintPasswordField txtPassword = new HintPasswordField("masukkan password");
     private final LinkLabel lblForgot = new LinkLabel("Forgot password?");
     private final RoundedButton btnLogin = new RoundedButton("Login");
 
-    // ====== Logika login ======
+    // Logika login
     private static final Logger LOGGER = Logger.getLogger(LoginFrame.class.getName());
     private final AuthService authService = new AuthService();
 
@@ -81,9 +81,7 @@ public class LoginFrame extends JFrame {
         SwingUtilities.invokeLater(root::requestFocusInWindow);
     }
 
-    // ================= PROSES LOGIN =================
-    // Dijalankan di thread terpisah karena hash password sengaja dibuat lambat
-    // dan akses database tidak boleh membekukan jendela.
+// proses login
     private void prosesLogin() {
         final String nim = txtNim.getText();
         final char[] password = txtPassword.getPassword();
@@ -95,7 +93,7 @@ public class LoginFrame extends JFrame {
                 try {
                     return authService.login(nim, password);
                 } finally {
-                    Arrays.fill(password, '\0'); // hapus password dari memori
+                    Arrays.fill(password, '\0');
                 }
             }
 
@@ -103,7 +101,7 @@ public class LoginFrame extends JFrame {
             protected void done() {
                 btnLogin.setEnabled(true);
                 try {
-                    User user = get(); // sesi sudah dimulai oleh AuthService.login
+                    User user = get();
                     txtPassword.setText("");
                     JFrame dashboard = user instanceof Admin ? new AdminDashboardFrame() : new MahasiswaDashboardFrame();
                     dashboard.setVisible(true);
@@ -131,7 +129,7 @@ public class LoginFrame extends JFrame {
         txtPassword.requestFocusInWindow();
     }
 
-    // ================= HEADER =================
+    // header
     private JPanel buildHeader() {
         JPanel header = new JPanel(new BorderLayout());
         header.setBackground(OLIVE);
@@ -145,7 +143,7 @@ public class LoginFrame extends JFrame {
         return header;
     }
 
-    // ================= CENTER =================
+    // center
     private JPanel buildCenter() {
         JPanel center = new JPanel(new GridBagLayout());
         center.setOpaque(false);
@@ -220,7 +218,7 @@ public class LoginFrame extends JFrame {
         return l;
     }
 
-    // ================= GETTER (untuk dipakai nanti) =================
+    // getter
     public JTextField getTxtNim() { return txtNim; }
     public JPasswordField getTxtPassword() { return txtPassword; }
     public JButton getBtnLogin() { return btnLogin; }
@@ -234,7 +232,7 @@ public class LoginFrame extends JFrame {
         txtPassword.requestFocusInWindow();
     }
 
-    // ================= FONT =================
+    // font
     private static Font loadFont(String path) {
         try (InputStream in = LoginFrame.class.getResourceAsStream(path)) {
             if (in == null) return null;
@@ -253,9 +251,9 @@ public class LoginFrame extends JFrame {
         return new Font(family, style, s(size));
     }
 
-    // ================= CUSTOM COMPONENTS =================
+    // custom components
 
-    // Background //
+    // Background
     private static class BackgroundPanel extends JPanel {
         private Image image;
 
@@ -307,8 +305,7 @@ public class LoginFrame extends JFrame {
         }
     }
 
-    // Button login //
-    // Efek: tombol timbul (ada bayangan bawah), hover berubah warna, ditekan -> tombol "turun"
+    // Button login
     private static class RoundedButton extends JButton {
         RoundedButton(String text) {
             super(text);
@@ -349,9 +346,6 @@ public class LoginFrame extends JFrame {
         }
     }
 
-    // Button tab admin/mhsw //
-    // Efek: dua tab sama-sama krem (beda tipis), tab aktif lebih terang + garis kecil di bawah teks,
-    //       hover sedikit lebih terang, ditekan -> permukaan tab "turun" & sedikit menggelap
     private static class TabButton extends JButton {
         private boolean active;
 
@@ -387,7 +381,7 @@ public class LoginFrame extends JFrame {
             int faceH = getHeight() - BTN_DEPTH;
             int offset = pressed ? BTN_DEPTH : 0;
 
-            // bayangan bawah (sama untuk kedua tab, supaya posisinya rata)
+            // bayangan bawah
             g2.setColor(CREAM_SHADOW);
             g2.fill(new RoundRectangle2D.Float(0, BTN_DEPTH, getWidth(), faceH, 8, 8));
 
