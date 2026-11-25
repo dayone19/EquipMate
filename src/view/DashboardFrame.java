@@ -7,6 +7,7 @@ import service.InventarisService;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
@@ -63,7 +64,7 @@ public class DashboardFrame extends JFrame {
     // ================= DATA DUMMY =================
 
     private final InventarisService inventarisService = new InventarisService();
-    private final List<String[]> daftarUnit = new ArrayList<>();
+    private final List<Object[]> daftarUnit = new ArrayList<>();
 
 
     // ================= STATISTIK =================
@@ -258,9 +259,10 @@ public class DashboardFrame extends JFrame {
 
             listPanel.add(
                     loanCard(
-                            daftarUnit.get(i)[0],
-                            daftarUnit.get(i)[1],
-                            daftarUnit.get(i)[2]
+                            (String) daftarUnit.get(i)[0],
+                            (String) daftarUnit.get(i)[1],
+                            (String) daftarUnit.get(i)[2],
+                            (BufferedImage) daftarUnit.get(i)[3]
                     )
             );
         }
@@ -293,8 +295,8 @@ public class DashboardFrame extends JFrame {
                         if ("Dihapus".equalsIgnoreCase(unit.getStatusBarang().getStatusBarang())) continue;
                         String nama = unit.getNamaUnit() == null || unit.getNamaUnit().isBlank()
                                 ? unit.getBarang().getNama() : unit.getNamaUnit();
-                        daftarUnit.add(new String[]{nama, "Kode: " + unit.getKodeInventaris() + " • " + unit.getStatusBarang().getStatusBarang(),
-                                "Kondisi: " + unit.getKondisi().getJenisKondisi()});
+                        daftarUnit.add(new Object[]{nama, "Kode: " + unit.getKodeInventaris() + " • " + unit.getStatusBarang().getStatusBarang(),
+                                "Kondisi: " + unit.getKondisi().getJenisKondisi(), GambarInventaris.decode(unit.getGambar())});
                     }
                     showPage(0);
                 });
@@ -351,7 +353,8 @@ public class DashboardFrame extends JFrame {
     private RoundedCard loanCard(
             String alat,
             String peminjam,
-            String batas
+            String batas,
+            BufferedImage gambar
     ) {
 
         RoundedCard card = new RoundedCard(12);
@@ -359,12 +362,21 @@ public class DashboardFrame extends JFrame {
         card.setLayout(null);
 
 
+        JComponent foto = new JComponent() {
+            protected void paintComponent(Graphics g) {
+                if (gambar != null) {
+                    Graphics2D g2=(Graphics2D)g.create(); double s=Math.min(88d/gambar.getWidth(),88d/gambar.getHeight());
+                    int w=(int)(gambar.getWidth()*s),h=(int)(gambar.getHeight()*s); g2.drawImage(gambar,8+(88-w)/2,(CARD_HEIGHT-h)/2,w,h,null); g2.dispose();
+                } else { g.setColor(new Color(0xC9,0xD4,0xB6)); g.fillRoundRect(8,20,88,88,12,12); }
+            }
+        };
+        foto.setBounds(0,0,104,CARD_HEIGHT); card.add(foto);
         card.add(
                 cardText(
                         alat,
                         Font.BOLD,
                         19,
-                        17,
+                        112,
                         12
                 )
         );
@@ -375,7 +387,7 @@ public class DashboardFrame extends JFrame {
                         "Peminjam: " + peminjam,
                         Font.PLAIN,
                         16,
-                        17,
+                        112,
                         48
                 )
         );
@@ -386,7 +398,7 @@ public class DashboardFrame extends JFrame {
                         "Batas pengembalian: " + batas,
                         Font.PLAIN,
                         16,
-                        17,
+                        112,
                         80
                 )
         );

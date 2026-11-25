@@ -21,10 +21,14 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
+import java.io.File;
+import java.nio.file.Files;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
  * Halaman admin "Data Alat" (Daftar Alat) -- sama seperti Daftar Alat mahasiswa,
@@ -333,6 +337,9 @@ public class DataAlatAdminPanel extends JPanel {
         judul.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         final String ikonAwal = edit ? lama.ikon : "umum";
+        final BufferedImage gambarLama = edit ? lama.gambar : null;
+        final byte[][] gambarPilihan = {null};
+        final BufferedImage[] pratinjau = {gambarLama};
         JComponent gambar = new JComponent() {
             @Override
             protected void paintComponent(Graphics g) {
@@ -340,25 +347,29 @@ public class DataAlatAdminPanel extends JPanel {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(FIELD_BG);
                 g2.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 8, 8));
-                gambarIkon(g2, ikonAwal, (getWidth() - 90) / 2, (getHeight() - 64) / 2, 90, 64);
+                if (pratinjau[0] != null) {
+                    double s = Math.min((getWidth()-12d)/pratinjau[0].getWidth(), (getHeight()-12d)/pratinjau[0].getHeight());
+                    int w=(int)(pratinjau[0].getWidth()*s), h=(int)(pratinjau[0].getHeight()*s);
+                    g2.drawImage(pratinjau[0],(getWidth()-w)/2,(getHeight()-h)/2,w,h,null);
+                } else gambarIkon(g2, ikonAwal, (getWidth() - 90) / 2, (getHeight() - 64) / 2, 90, 64);
                 g2.dispose();
             }
         };
-        Dimension ukuranGambar = new Dimension(140, 92);
+        Dimension ukuranGambar = new Dimension(140, 76);
         gambar.setPreferredSize(ukuranGambar);
         gambar.setMaximumSize(ukuranGambar);
         gambar.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         head.add(judul);
-        head.add(Box.createVerticalStrut(10));
+        head.add(Box.createVerticalStrut(6));
         head.add(gambar);
-        head.add(Box.createVerticalStrut(12));
+        head.add(Box.createVerticalStrut(6));
         isi.add(head, BorderLayout.NORTH);
 
         // --- form ---
         Font f = Theme.font(Font.PLAIN, 16);
-        HintField fNamaBarang = new HintField("Contoh: Kamera Canon EOS 2000", f);
-        HintField fNamaUnit = new HintField("Contoh: Kamera Canon Unit 1", f);
+        HintField fNamaBarang = new HintField("Contoh: Proyektor", f);
+        HintField fNamaUnit = new HintField("Contoh: Epson EB-X06", f);
         HintField fKode = new HintField("Contoh: ALT005", f);
         HintField fTahun = new HintField("Contoh: 2024", f);
         DropdownField dKondisi = new DropdownField(PILIHAN_KONDISI, "Pilih Kondisi", FIELD_BG, null, f, 10, null);
@@ -380,12 +391,46 @@ public class DataAlatAdminPanel extends JPanel {
         barisForm(form, "Tahun Masuk", kotakField(fTahun));
         barisForm(form, "Kondisi", ukuranField(dKondisi));
 
+        OutlineButton pilihGambar = new OutlineButton("Pilih Gambar...");
+        OutlineButton batalPilihan = new OutlineButton("Batalkan Pilihan");
+        JLabel namaFile = new JLabel(gambarLama == null ? "Belum ada gambar" : "Gambar saat ini");
+        namaFile.setFont(Theme.font(Font.PLAIN, 13));
+        JPanel barisGambar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)); barisGambar.setOpaque(false);
+        barisGambar.add(pilihGambar); barisGambar.add(batalPilihan); barisGambar.add(namaFile);
+        barisForm(form, "Gambar", barisGambar);
+        JLabel bantuGambar = new JLabel("JPG atau PNG, maks 2 MB. Opsional.");
+        bantuGambar.setFont(Theme.font(Font.PLAIN, 12)); bantuGambar.setForeground(HINT);
+        bantuGambar.setAlignmentX(Component.LEFT_ALIGNMENT); form.add(bantuGambar);
+
         JLabel lblError = new JLabel(" ");
         lblError.setFont(Theme.font(Font.PLAIN, 14));
         lblError.setForeground(new Color(0xD3, 0x2F, 0x2F));
         lblError.setAlignmentX(Component.LEFT_ALIGNMENT);
         lblError.setBorder(new EmptyBorder(2, 2, 0, 0));
         form.add(lblError);
+        pilihGambar.addActionListener(ev -> {
+            JFileChooser chooser = new JFileChooser(); chooser.setDialogTitle("Pilih Gambar"); chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+            chooser.setMultiSelectionEnabled(false); chooser.setAcceptAllFileFilterUsed(false);
+            chooser.setFileFilter(new FileNameExtensionFilter("Gambar (JPG, PNG)", "jpg", "jpeg", "png"));
+            if (chooser.showOpenDialog(dialog) != JFileChooser.APPROVE_OPTION) return;
+            File fGambar = chooser.getSelectedFile(); pilihGambar.setEnabled(false); lblError.setText("Memeriksa gambar...");
+            new SwingWorker<byte[], Void>() {
+                BufferedImage image;
+                protected byte[] doInBackground() throws Exception {
+                    if (!Files.isRegularFile(fGambar.toPath())) throw new IllegalArgumentException("File gambar tidak dapat dibaca.");
+                    long size=Files.size(fGambar.toPath()); if(size>2L*1024*1024) throw new IllegalArgumentException("Ukuran gambar maksimal 2 MB.");
+                    byte[] b;
+                    try (InputStream in=Files.newInputStream(fGambar.toPath())) { b=in.readNBytes(2*1024*1024+1); }
+                    if (b.length>2*1024*1024) throw new IllegalArgumentException("Ukuran gambar maksimal 2 MB.");
+                    byte[] safe=service.PengolahGambarInventaris.normalisasi(b);
+                    image=GambarInventaris.decode(safe);
+                    if(image==null) throw new IllegalArgumentException("File gambar tidak valid atau rusak."); return b;
+                }
+                protected void done() { pilihGambar.setEnabled(true); try { gambarPilihan[0]=get(); pratinjau[0]=image; gambar.repaint(); namaFile.setText(fGambar.getName()+" ("+String.format(java.util.Locale.ROOT,"%.0f KB",gambarPilihan[0].length/1024d)+")"); lblError.setText(" "); }
+                    catch(Exception ex) { Throwable c=ex.getCause(); lblError.setText(c instanceof IllegalArgumentException?c.getMessage():"File gambar tidak valid atau rusak."); } }
+            }.execute();
+        });
+        batalPilihan.addActionListener(ev -> { gambarPilihan[0]=null; pratinjau[0]=gambarLama; gambar.repaint(); namaFile.setText(gambarLama==null?"Belum ada gambar":"Gambar saat ini"); lblError.setText(" "); });
         isi.add(form, BorderLayout.CENTER);
 
         OutlineButton btnBatal = new OutlineButton("Batal");
@@ -424,8 +469,8 @@ public class DataAlatAdminPanel extends JPanel {
             btnSimpan.setEnabled(false);
             new SwingWorker<Void, Void>() {
                 @Override protected Void doInBackground() {
-                    if (edit) inventarisService.ubahUnit(admin, lama.idUnit, namaBarang, namaUnit, kode, tahunTxt, kondisi);
-                    else inventarisService.tambahUnit(admin, namaBarang, namaUnit, kode, tahunTxt, kondisi);
+                    if (edit) inventarisService.ubahUnit(admin, lama.idUnit, namaBarang, namaUnit, kode, tahunTxt, kondisi, gambarPilihan[0]);
+                    else inventarisService.tambahUnit(admin, namaBarang, namaUnit, kode, tahunTxt, kondisi, gambarPilihan[0]);
                     return null;
                 }
                 @Override protected void done() {
@@ -438,7 +483,7 @@ public class DataAlatAdminPanel extends JPanel {
 
         dialog.setContentPane(isi);
         dialog.pack();
-        dialog.setSize(480, dialog.getHeight());
+        dialog.setSize(560, Math.min(660, dialog.getHeight()));
         dialog.setLocationRelativeTo(pemilik);
         dialog.setVisible(true); // blocking sampai ditutup
 
@@ -469,7 +514,6 @@ public class DataAlatAdminPanel extends JPanel {
     private static String ikonDariNama(String nama) {
         String n = nama.toLowerCase();
         if (n.contains("kamera")) return "kamera";
-        if (n.contains("laptop")) return "laptop";
         if (n.contains("proyektor")) return "proyektor";
         return "umum";
     }

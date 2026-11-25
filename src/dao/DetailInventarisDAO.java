@@ -188,7 +188,8 @@ public class DetailInventarisDAO {
     public boolean insert(Connection c, DetailInventaris unit) throws SQLException {
         String sql = "INSERT INTO detail_inventaris (kode_inventaris, nama_unit, gambar, id_barang, id_kondisi, id_status_barang) VALUES (?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, unit.getKodeInventaris()); ps.setString(2, unit.getNamaUnit()); ps.setBytes(3, unit.getGambar());
+            ps.setString(1, unit.getKodeInventaris()); ps.setString(2, unit.getNamaUnit());
+            if (unit.getGambar() == null) ps.setNull(3, Types.BLOB); else ps.setBytes(3, unit.getGambar());
             ps.setInt(4, unit.getBarang().getIdBarang()); ps.setInt(5, unit.getKondisi().getIdKondisi()); ps.setInt(6, unit.getStatusBarang().getIdStatusBarang());
             return ps.executeUpdate() > 0;
         }

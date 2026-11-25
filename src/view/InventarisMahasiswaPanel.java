@@ -101,7 +101,7 @@ public class InventarisMahasiswaPanel extends JPanel {
         String n = nama.toLowerCase(Locale.ROOT);
         if (n.contains("kamera")) return "kamera";
         if (n.contains("proyektor")) return "proyektor";
-        return "laptop";
+        return "umum";
     }
     //  LAYOUT HALAMAN
     // =====================================================================
@@ -1010,22 +1010,14 @@ public class InventarisMahasiswaPanel extends JPanel {
                 }
                 break;
             }
-            default: { // laptop
-                g.setColor(new Color(0xBFD8F2));
-                g.fill(new RoundRectangle2D.Double(x + w * 0.12, y + h * 0.04, w * 0.76, h * 0.70, 8, 8));
-                g.setColor(new Color(0x6B7C93));
+            default: { // ikon netral untuk jenis alat lainnya
+                g.setColor(new Color(0xD9DDD0));
+                g.fill(new RoundRectangle2D.Double(x + w * .18, y + h * .12, w * .64, h * .76, 10, 10));
+                g.setColor(new Color(0x929B82));
                 g.setStroke(new BasicStroke(2f));
-                g.draw(new RoundRectangle2D.Double(x + w * 0.12, y + h * 0.04, w * 0.76, h * 0.70, 8, 8));
-                Path2D base = new Path2D.Double();
-                base.moveTo(x + w * 0.04, y + h * 0.78);
-                base.lineTo(x + w * 0.96, y + h * 0.78);
-                base.lineTo(x + w * 0.88, y + h * 0.94);
-                base.lineTo(x + w * 0.12, y + h * 0.94);
-                base.closePath();
-                g.setColor(new Color(0xC7CDD6));
-                g.fill(base);
-                g.setColor(new Color(0x8A93A0));
-                g.draw(base);
+                g.draw(new RoundRectangle2D.Double(x + w * .18, y + h * .12, w * .64, h * .76, 10, 10));
+                g.drawLine((int)(x+w*.30),(int)(y+h*.40),(int)(x+w*.70),(int)(y+h*.40));
+                g.drawLine((int)(x+w*.30),(int)(y+h*.58),(int)(x+w*.70),(int)(y+h*.58));
                 break;
             }
         }

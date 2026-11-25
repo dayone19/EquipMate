@@ -34,19 +34,20 @@ public class InventarisService {
     public int hitungDipinjam() { return akses(() -> unitDAO.countByStatus("Dipinjam")); }
     public int hitungMenunggu() { return akses(() -> unitDAO.countByStatus("Diajukan")); }
 
-    public void tambahUnit(Admin admin, String namaBarang, String namaUnit, String kode, String tahun, String namaKondisi) {
+    public void tambahUnit(Admin admin, String namaBarang, String namaUnit, String kode, String tahun, String namaKondisi, byte[] gambarMentah) {
         OtorisasiAdmin.pastikanAdminAktif(admin);
         String nama = ValidasiInventaris.namaBarang(namaBarang);
         String unitNama = ValidasiInventaris.namaUnit(namaUnit);
         String kodeBersih = ValidasiInventaris.kode(kode);
         int tahunMasuk = ValidasiInventaris.tahun(tahun);
         wajibKondisi(namaKondisi);
+        byte[] gambar = PengolahGambarInventaris.normalisasi(gambarMentah);
         dalamTransaksi(c -> {
             KondisiBarang kondisi = unitDAO.getKondisiByName(c, namaKondisi.trim());
             if (kondisi == null) throw new IllegalArgumentException("Kondisi barang tidak ditemukan.");
             int idBarang = barangDAO.cariAtauBuat(c, nama, tahunMasuk);
             int idStatus = unitDAO.getStatusId(c, statusAwal(kondisi));
-            DetailInventaris unit = new DetailInventaris(kodeBersih, unitNama, null,
+            DetailInventaris unit = new DetailInventaris(kodeBersih, unitNama, gambar,
                     new BarangInventaris(idBarang, nama, tahunMasuk, 0), kondisi, new StatusBarang(idStatus, statusAwal(kondisi)));
             if (!unitDAO.insert(c, unit)) throw new SQLException("Unit inventaris gagal ditambahkan.");
             sinkronkan(c, idBarang);
@@ -54,7 +55,7 @@ public class InventarisService {
         });
     }
 
-    public void ubahUnit(Admin admin, int idUnit, String namaBarang, String namaUnit, String kode, String tahun, String namaKondisi) {
+    public void ubahUnit(Admin admin, int idUnit, String namaBarang, String namaUnit, String kode, String tahun, String namaKondisi, byte[] gambarMentahBaru) {
         OtorisasiAdmin.pastikanAdminAktif(admin);
         if (idUnit <= 0) throw new IllegalArgumentException("Unit inventaris tidak valid.");
         String nama = ValidasiInventaris.namaBarang(namaBarang);
@@ -62,6 +63,7 @@ public class InventarisService {
         String kodeBersih = ValidasiInventaris.kode(kode);
         int tahunMasuk = ValidasiInventaris.tahun(tahun);
         wajibKondisi(namaKondisi);
+        byte[] gambar = PengolahGambarInventaris.normalisasi(gambarMentahBaru);
         dalamTransaksi(c -> {
             DetailInventaris lama = unitDAO.getById(c, idUnit, true);
             if (lama == null) throw new IllegalArgumentException("Unit inventaris tidak ditemukan.");
@@ -73,7 +75,7 @@ public class InventarisService {
             String statusNama = statusAwal(kondisi);
             int idStatus = unitDAO.getStatusId(c, statusNama);
             // Mengedit unit nonaktif dengan kondisi Baik memulihkannya menjadi Tersedia.
-            DetailInventaris baru = new DetailInventaris(idUnit, kodeBersih, unitNama, null,
+            DetailInventaris baru = new DetailInventaris(idUnit, kodeBersih, unitNama, gambar,
                     new BarangInventaris(idBarangBaru, nama, tahunMasuk, 0), kondisi, new StatusBarang(idStatus, statusNama));
             if (!unitDAO.update(c, baru)) throw new SQLException("Perubahan unit inventaris gagal disimpan.");
             if (idBarangLama != idBarangBaru) sinkronkan(c, idBarangLama);
