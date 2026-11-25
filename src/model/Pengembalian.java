@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+// Pencatatan pengembalian barang dari suatu peminjaman.
 public class Pengembalian {
     private int idPengembalian;
     private Peminjaman peminjaman;
@@ -20,6 +21,7 @@ public class Pengembalian {
         this.tanggalDikembalikan = tanggalDikembalikan;
     }
 
+    // Untuk data baru yang belum punya ID (ID diisi dari database)
     public Pengembalian(Peminjaman peminjaman, Admin admin, Mahasiswa mahasiswa, LocalDate tanggalDikembalikan) {
         this(0, peminjaman, admin, mahasiswa, tanggalDikembalikan);
     }

@@ -18,6 +18,7 @@ public class StatusBarang {
         return statusBarang;
     }
 
+    // Menampilkan status saat dipakai di komponen UI
     @Override
     public String toString() {
         return statusBarang;

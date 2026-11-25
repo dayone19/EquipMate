@@ -9,7 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** DAO pengajuan peminjaman mahasiswa. SQL errors are propagated to the service. */
+// DAO pengajuan peminjaman mahasiswa; SQLException diteruskan ke service
 public class PengajuanPeminjamanDAO {
     private static final String SELECT = """
             SELECT pp.id_pengajuan, u.nim, u.nama_lengkap,
@@ -21,6 +21,7 @@ public class PengajuanPeminjamanDAO {
             JOIN status_pengajuan sp ON pp.id_status_pengajuan = sp.id_status_pengajuan
             """;
 
+    // Ambil semua pengajuan beserta unitnya dalam satu query, lalu dikelompokkan per pengajuan
     public List<PengajuanPeminjaman> getAll() throws SQLException {
         String sql = """
                 SELECT pp.id_pengajuan,u.nim,u.nama_lengkap,pp.alasan_pengajuan,pp.tanggal_pengajuan,
@@ -78,6 +79,7 @@ public class PengajuanPeminjamanDAO {
                 tanggal(rs.getDate("tanggal_rencana_kembali")), status, rs.getString("alasan_penolakan"));
     }
 
+    // Hindari unit ganda akibat JOIN
     private static boolean sudahAdaUnit(PengajuanPeminjaman pengajuan, int idUnit) {
         for (model.DetailPengajuan detail : pengajuan.getDaftarDetail()) {
             if (detail.getUnit().getIdUnit() == idUnit) return true;
@@ -131,6 +133,7 @@ public class PengajuanPeminjamanDAO {
         }
     }
 
+    // Keputusan hanya berlaku jika pengajuan masih berstatus "Menunggu"
     public boolean updateKeputusan(Connection c, int idPengajuan, String statusBaru, String alasanPenolakan) throws SQLException {
         String sql = "UPDATE pengajuan_peminjaman SET id_status_pengajuan=?, alasan_penolakan=? WHERE id_pengajuan=? AND id_status_pengajuan=?";
         try (PreparedStatement ps = c.prepareStatement(sql)) {

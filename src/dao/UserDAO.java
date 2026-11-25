@@ -10,6 +10,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+// DAO akun pengguna (admin dan mahasiswa)
 public class UserDAO {
     private static final String SELECT_USER = """
             SELECT u.nim,u.nama_lengkap,u.kelas,u.tahun_masuk,u.kata_sandi,
@@ -26,6 +27,7 @@ public class UserDAO {
         }
     }
 
+    // id_role 2 = mahasiswa
     public List<Mahasiswa> getAllMahasiswa() throws SQLException {
         List<Mahasiswa> hasil = new ArrayList<>();
         try (Connection c = DatabaseConnection.getConnection(); PreparedStatement ps = c.prepareStatement(SELECT_USER + " WHERE r.id_role=2 ORDER BY u.nama_lengkap"); ResultSet rs = ps.executeQuery()) {
@@ -66,6 +68,7 @@ public class UserDAO {
         }
     }
 
+    // Cek apakah jabatan sudah dipakai mahasiswa aktif lain di kelas dan angkatan yang sama
     public boolean jabatanAktifDipakai(Connection c, String kelas, int tahun, int idJabatan, String kecualiNim) throws SQLException {
         String sql = """
                 SELECT u.nim FROM users u JOIN status s ON u.id_status=s.id_status
@@ -80,6 +83,7 @@ public class UserDAO {
         }
     }
 
+    // Role diambil dari tabel role agar akun baru pasti berperan mahasiswa
     public boolean insertMahasiswa(Connection c, Mahasiswa m, String hashSandi, int statusId) throws SQLException {
         String sql = """
                 INSERT INTO users(nim,nama_lengkap,kelas,tahun_masuk,kata_sandi,id_role,id_jabatan,id_status)
@@ -109,6 +113,7 @@ public class UserDAO {
         }
     }
 
+    // Sandi hanya bisa diubah untuk mahasiswa berstatus aktif
     public boolean ubahSandiMahasiswa(Connection c, String nim, String hashBaru) throws SQLException {
         String sql = "UPDATE users SET kata_sandi=? WHERE nim=? AND id_role=2 AND id_status=(SELECT id_status FROM status WHERE LOWER(nama_status)=LOWER(?))";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -119,6 +124,7 @@ public class UserDAO {
         }
     }
 
+    // Ubah sandi hanya jika hash lama belum berubah (cegah update bersamaan)
     public boolean ubahSandiJikaMasihSama(Connection c, String nim, String hashLama, String hashBaru) throws SQLException {
         String sql = "UPDATE users SET kata_sandi=? WHERE nim=? AND id_role=2 AND kata_sandi=?";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -167,7 +173,7 @@ public class UserDAO {
         }
     }
 
-    /** Locks student rows so concurrent assignment checks do not pass together. */
+    // Kunci semua baris mahasiswa agar pengecekan jabatan tidak lolos bersamaan
     public void kunciBarisMahasiswa(Connection c) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("SELECT nim FROM users WHERE id_role=2 FOR UPDATE"); ResultSet rs = ps.executeQuery()) {
             while (rs.next()) { rs.getString(1); }

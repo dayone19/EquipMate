@@ -6,9 +6,10 @@ import model.*;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
-//Akses data unit fisik inventaris.
 
+// DAO unit fisik inventaris
 public class DetailInventarisDAO {
+    // Tandai unit yang sedang diajukan (menunggu) atau dipinjam
     private static final String JOIN_PENGGUNAAN_AKTIF = """
             LEFT JOIN (
                 SELECT dp.id_unit,
@@ -24,6 +25,7 @@ public class DetailInventarisDAO {
             ) penggunaan ON penggunaan.id_unit=di.id_unit
             """;
 
+    // Status efektif: dipinjam > diajukan > status tersimpan di unit
     private static final String SELECT_UNIT = """
             SELECT di.id_unit, di.kode_inventaris, di.nama_unit, di.gambar,
                    bi.id_barang, bi.nama, bi.tahun_masuk, bi.jumlah,
@@ -87,6 +89,7 @@ public class DetailInventarisDAO {
         return query(SELECT_UNIT + " WHERE di.id_barang = ? ORDER BY di.kode_inventaris", ps -> ps.setInt(1, idBarang));
     }
 
+    // "Tersedia" hanya dihitung untuk unit berkondisi baik
     public int countByStatus(String status) throws SQLException {
         String sql = """
                 SELECT COUNT(*) FROM detail_inventaris di
@@ -107,7 +110,7 @@ public class DetailInventarisDAO {
         }
     }
 
-    /** Read and lock a unit in the caller's transaction. */
+    // Baca dan kunci unit dalam transaksi pemanggil
     public String[] getStatusKondisiForUpdate(Connection c, int idUnit) throws SQLException {
         String sql = """
                 SELECT sb.status_barang, kb.jenis_kondisi
@@ -124,6 +127,7 @@ public class DetailInventarisDAO {
         }
     }
 
+    // Cek apakah unit sedang dipinjam/diajukan; "Dipinjam" diprioritaskan
     public String getPenggunaanAktifForUpdate(Connection c, int idUnit) throws SQLException {
         String sql = """
                 SELECT CASE WHEN LOWER(sp.nama_status)='dipinjam' THEN 'Dipinjam' ELSE 'Diajukan' END
@@ -143,6 +147,7 @@ public class DetailInventarisDAO {
         }
     }
 
+    // Ubah status hanya jika unit masih tersedia dan berkondisi baik
     public boolean updateStatus(Connection c, int idUnit, String statusTujuan) throws SQLException {
         String sql = """
                 UPDATE detail_inventaris
@@ -157,6 +162,7 @@ public class DetailInventarisDAO {
         }
     }
 
+    // Ubah status hanya jika status saat ini sama dengan statusAsal
     public boolean ubahStatus(Connection c, int idUnit, String statusAsal, String statusTujuan) throws SQLException {
         String sql = """
                 UPDATE detail_inventaris
@@ -169,6 +175,7 @@ public class DetailInventarisDAO {
         }
     }
 
+    // Saat dikembalikan: kondisi baik jadi "Tersedia", selain itu "Tidak tersedia"
     public boolean catatKondisiKembali(Connection c, int idUnit, int idKondisi) throws SQLException {
         String sql = """
                 UPDATE detail_inventaris di
@@ -195,6 +202,7 @@ public class DetailInventarisDAO {
         }
     }
 
+    // Gambar lama dipertahankan jika gambar baru null
     public boolean update(Connection c, DetailInventaris unit) throws SQLException {
         String sql = "UPDATE detail_inventaris SET kode_inventaris=?, nama_unit=?, gambar=COALESCE(?, gambar), id_barang=?, id_kondisi=?, id_status_barang=? WHERE id_unit=?";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -204,6 +212,7 @@ public class DetailInventarisDAO {
         }
     }
 
+    // Soft delete: status jadi "Dihapus", hanya untuk unit tersedia/tidak tersedia
     public boolean nonaktifkan(Connection c, int idUnit) throws SQLException {
         String sql = "UPDATE detail_inventaris SET id_status_barang=(SELECT id_status_barang FROM status_barang WHERE LOWER(status_barang)='dihapus') WHERE id_unit=? AND id_status_barang IN (SELECT id_status_barang FROM status_barang WHERE LOWER(status_barang) IN ('tersedia','tidak tersedia'))";
         try (PreparedStatement ps = c.prepareStatement(sql)) {

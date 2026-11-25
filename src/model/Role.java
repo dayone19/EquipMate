@@ -1,5 +1,6 @@
 package model;
 
+// Hak akses pengguna (mis. Admin / Mahasiswa).
 public class Role {
     private int idRole;
     private String namaRole;
@@ -17,6 +18,7 @@ public class Role {
         return namaRole;
     }
 
+    // Menampilkan nama role saat dipakai di komponen UI
     @Override
     public String toString() {
         return namaRole;

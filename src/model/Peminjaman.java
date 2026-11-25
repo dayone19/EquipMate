@@ -20,11 +20,12 @@ public class Peminjaman {
         this.status = status;
     }
 
+    // Untuk data baru yang belum punya ID (ID diisi dari database)
     public Peminjaman(PengajuanPeminjaman pengajuan, Admin admin, LocalDate tanggalPinjam, LocalDate tanggalKembali, StatusPeminjaman status) {
         this(0, pengajuan, admin, tanggalPinjam, tanggalKembali, status);
     }
 
-//    izin tambah ya rio (yoan) untuk dao
+    // Konstruktor ringkas (ID saja) untuk DAO
     public Peminjaman(int idPeminjaman) {
         this.idPeminjaman = idPeminjaman;
     }

@@ -18,6 +18,7 @@ public class StatusPengajuan {
         return namaStatus;
     }
 
+    // Menampilkan nama status saat dipakai di komponen UI
     @Override
     public String toString() {
         return namaStatus;

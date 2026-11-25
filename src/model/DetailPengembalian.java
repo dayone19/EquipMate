@@ -1,6 +1,6 @@
 package model;
 
-// Satu unit barang yang dikembalikan beserta kondisinya saat kembali.
+// Satu unit barang yang dikembalikan beserta kondisinya saat kembali
 public class DetailPengembalian {
     private int idDetailPengembalian;
     private int idPengembalian;
@@ -14,6 +14,7 @@ public class DetailPengembalian {
         this.kondisi = kondisi;
     }
 
+    // Untuk detail baru; id dibuat otomatis oleh database
     public DetailPengembalian(int idPengembalian, DetailInventaris unit, KondisiBarang kondisi) {
         this(0, idPengembalian, unit, kondisi);
     }

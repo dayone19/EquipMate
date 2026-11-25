@@ -5,8 +5,9 @@ import model.Peminjaman;
 
 import java.sql.*;
 
-/** DAO untuk membuat catatan peminjaman saat admin menyetujui pengajuan. */
+// DAO pembuatan catatan peminjaman saat admin menyetujui pengajuan
 public class PeminjamanDAO {
+    // Mengembalikan id peminjaman yang baru dibuat
     public int insert(Connection c, Peminjaman p) throws SQLException {
         String sql = "INSERT INTO peminjaman_barang (id_pengajuan, id_admin, tanggal_pinjam, tanggal_kembali, id_status_peminjaman) VALUES (?, ?, ?, ?, ?)";
         try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {

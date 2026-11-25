@@ -1,12 +1,13 @@
 package model;
 
+// Barang inventaris (induk dari unit fisik)
 public class BarangInventaris {
     private int idBarang;
     private String nama;
     private int tahunMasuk;
     private int jumlah;
 
-    // Buat dipake di DAO nanti saat baca data dari database
+    // Dipakai DAO saat membaca data dari database
     public BarangInventaris(int idBarang, String nama, int tahunMasuk, int jumlah) {
         this.idBarang = idBarang;
         this.nama = nama;
@@ -14,7 +15,7 @@ public class BarangInventaris {
         this.jumlah = jumlah;
     }
 
-    // Ini nanti dipake saat menambah barang baru (nanti idnya itu dibuat otomatis oleh database)
+    // Untuk barang baru; id dibuat otomatis oleh database
     public BarangInventaris(String nama, int tahunMasuk, int jumlah) {
         this(0, nama, tahunMasuk, jumlah);
     }

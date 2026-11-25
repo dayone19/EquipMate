@@ -9,8 +9,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** DAO pencatatan pengembalian dan pembacaan daftar pinjaman aktif. */
+// DAO pencatatan pengembalian dan pembacaan daftar pinjaman aktif
 public class PengembalianDAO {
+    // Satu baris per unit pada peminjaman berstatus "Dipinjam"
     private static final String DAFTAR_AKTIF = """
             SELECT pm.id_peminjaman,pm.id_pengajuan,pm.id_admin,pm.tanggal_pinjam,pm.tanggal_kembali,
                    pm.id_status_peminjaman,sp.nama_status AS status_peminjaman,
@@ -39,6 +40,7 @@ public class PengembalianDAO {
         }
     }
 
+    // Ambil satu peminjaman aktif dan kunci barisnya untuk proses pengembalian
     public Peminjaman getPeminjamanAktif(Connection c, int id) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(DAFTAR_AKTIF + " AND pm.id_peminjaman=? ORDER BY di.id_unit FOR UPDATE")) {
             ps.setInt(1, id);
@@ -49,6 +51,7 @@ public class PengembalianDAO {
         }
     }
 
+    // Gabungkan baris per unit menjadi satu objek Peminjaman
     private static List<Peminjaman> kelompokkan(ResultSet rs) throws SQLException {
         Map<Integer, Peminjaman> map = new LinkedHashMap<>();
         while (rs.next()) {
@@ -56,6 +59,7 @@ public class PengembalianDAO {
             Peminjaman pinjaman = map.get(id);
             if (pinjaman == null) {
                 Mahasiswa mahasiswa = new Mahasiswa(rs.getString("nim"), rs.getString("nama_lengkap"));
+                // Peminjaman hanya ada jika pengajuan sudah disetujui
                 StatusPengajuan statusPengajuan = new StatusPengajuan(rs.getInt("id_status_pengajuan"), "Disetujui");
                 PengajuanPeminjaman pengajuan = new PengajuanPeminjaman(rs.getInt("id_pengajuan"), mahasiswa,
                         rs.getString("alasan_pengajuan"), tanggal(rs.getDate("tanggal_pengajuan")),
@@ -81,6 +85,7 @@ public class PengembalianDAO {
 
     private static java.time.LocalDate tanggal(Date d) { return d == null ? null : d.toLocalDate(); }
 
+    // Cek peminjaman masih berstatus "Dipinjam" (dikunci)
     public boolean exists(Connection c, int idPeminjaman) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM peminjaman_barang pm JOIN status_peminjaman sp ON pm.id_status_peminjaman=sp.id_status_peminjaman WHERE pm.id_peminjaman=? AND LOWER(sp.nama_status)='dipinjam' FOR UPDATE")) {
             ps.setInt(1, idPeminjaman);
@@ -101,6 +106,7 @@ public class PengembalianDAO {
         }
     }
 
+    // Tandai peminjaman selesai, hanya jika masih "Dipinjam"
     public boolean setSelesai(Connection c, int idPeminjaman) throws SQLException {
         String sql = "UPDATE peminjaman_barang SET id_status_peminjaman=(SELECT id_status_peminjaman FROM status_peminjaman WHERE LOWER(nama_status)='selesai') WHERE id_peminjaman=? AND id_status_peminjaman=(SELECT id_status_peminjaman FROM status_peminjaman WHERE LOWER(nama_status)='dipinjam')";
         try (PreparedStatement ps = c.prepareStatement(sql)) { ps.setInt(1, idPeminjaman); return ps.executeUpdate() == 1; }

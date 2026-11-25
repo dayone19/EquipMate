@@ -10,7 +10,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Referensi jabatan yang diperbolehkan untuk akun mahasiswa. */
+// DAO jabatan yang boleh dipakai akun mahasiswa
 public class JabatanDAO {
     private static final String[] JABATAN_MAHASISWA = {"Ketua", "Wakil ketua", "Sekretaris"};
 
@@ -24,6 +24,7 @@ public class JabatanDAO {
         return hasil;
     }
 
+    // Validasi id jabatan: hanya jabatan mahasiswa yang diterima
     public Jabatan getMahasiswaById(Connection c, int id) throws SQLException {
         String sql = "SELECT id_jabatan,nama_jabatan FROM jabatan WHERE id_jabatan=? AND LOWER(nama_jabatan) IN (LOWER(?),LOWER(?),LOWER(?))";
         try (PreparedStatement ps = c.prepareStatement(sql)) {

@@ -7,7 +7,7 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/** DAO kondisi unit yang direkam saat pengembalian. */
+// DAO kondisi unit yang dicatat saat pengembalian
 public class DetailPengembalianDAO {
     public List<Integer> getKondisiId() throws SQLException {
         List<Integer> ids = new ArrayList<>();

@@ -1,12 +1,12 @@
 package model;
 
-// Satu unit fisik barang, misalnya Laptop dengan kode LAP-001.
+// Satu unit fisik barang, misalnya Laptop dengan kode LAP-001
 public class DetailInventaris {
     private int idUnit;
     private String kodeInventaris;
     private BarangInventaris barang;
     private String namaUnit;
-    private byte[] gambar; // kolom longblob, boleh null jika unitnya itu belum punya foto
+    private byte[] gambar; // kolom longblob, null jika unit belum punya foto
     private KondisiBarang kondisi;
     private StatusBarang statusBarang;
 
@@ -20,16 +20,17 @@ public class DetailInventaris {
         this.statusBarang = statusBarang;
     }
 
+    // Untuk unit baru; id dibuat otomatis oleh database
     public DetailInventaris(String kodeInventaris, String namaUnit, byte[] gambar,BarangInventaris barang, KondisiBarang kondisi, StatusBarang statusBarang) {
         this(0, kodeInventaris, namaUnit, gambar, barang, kondisi, statusBarang);
     }
 
-//    note: izin tambah (yoan) untuk keperluan dao
+    // Konstruktor ringan untuk DAO yang hanya butuh id unit
     public DetailInventaris(int idUnit) {
         this.idUnit = idUnit;
     }
 
-    // Unit hanya bisa diajukan jika berstatus Tersedia dan kondisinya Baik.
+    // Unit hanya bisa diajukan jika berstatus Tersedia dan kondisinya Baik
     public boolean isTersedia() {
         return statusBarang != null && "Tersedia".equalsIgnoreCase(statusBarang.getStatusBarang())
                 && kondisi != null && "Baik".equalsIgnoreCase(kondisi.getJenisKondisi());

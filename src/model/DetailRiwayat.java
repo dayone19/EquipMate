@@ -1,6 +1,6 @@
 package model;
 
-/** Ringkasan satu unit pada pengajuan atau peminjaman. */
+// Ringkasan satu unit pada pengajuan atau peminjaman.
 public final class DetailRiwayat {
     private final int idUnit;
     private final String kode;

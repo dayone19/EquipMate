@@ -1,6 +1,6 @@
 package model;
 
-// Kelas Induk buat Admin dan Mahasiswa
+// Kelas induk untuk Admin dan Mahasiswa.
 public abstract class User {
     private int id;
     private String nim;
@@ -20,12 +20,12 @@ public abstract class User {
         this.status = status;
     }
 
-    // Akun bisa melakukan login kalo misal akunnya itu sudah aktif
+    // Akun hanya bisa login jika statusnya Aktif
     public boolean isAktif() {
         return status != null && "Aktif".equalsIgnoreCase(status.getNamaStatus());
     }
 
-    // Dioverride oleh Admin dan Mahasiswa (polimorfisme).
+    // Di-override oleh Admin dan Mahasiswa (polimorfisme)
     public abstract String getTipeAkun();
 
     public int getId() {
@@ -82,6 +82,7 @@ public abstract class User {
         this.status = status;
     }
 
+    // Format tampilan: "NIM - Nama Lengkap"
     @Override
     public String toString() {
         return nim + " - " + namaLengkap;

@@ -1,6 +1,6 @@
 package model;
 
-// Status Akun User apakah (Aktif/Nonaktif)
+// Status akun pengguna (Aktif / Nonaktif).
 public class Status {
     private int idStatus;
     private String namaStatus;
@@ -18,6 +18,7 @@ public class Status {
         return namaStatus;
     }
 
+    // Menampilkan nama status saat dipakai di komponen UI
     @Override
     public String toString() {
         return namaStatus;

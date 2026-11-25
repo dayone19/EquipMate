@@ -1,6 +1,6 @@
 package model;
 
-// Satu unit barang yang diajukan dalam sebuah pengajuan.
+// Satu unit barang yang diajukan dalam sebuah pengajuan
 public class DetailPengajuan {
     private int idDetailPengajuan;
     private int idPengajuan;
@@ -12,6 +12,7 @@ public class DetailPengajuan {
         this.unit = unit;
     }
 
+    // Untuk detail baru; id dibuat otomatis oleh database
     public DetailPengajuan(int idPengajuan, DetailInventaris unit) {
         this(0, idPengajuan, unit);
     }

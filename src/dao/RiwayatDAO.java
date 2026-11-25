@@ -17,12 +17,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Query riwayat dalam satu JOIN per halaman; gambar unit sengaja tidak diambil. */
+// Query riwayat dengan satu JOIN per halaman; gambar unit tidak diambil
 public class RiwayatDAO {
     private static final String PAGE_SIZE_SQL = " LIMIT ? OFFSET ? ";
 
+    // Riwayat peminjaman untuk admin; status kosong = semua status
+    // polaCari berisi pola LIKE yang sudah di-escape dengan '!'
     public HasilHalaman<RiwayatPeminjaman> getRiwayatAdmin(String status, String polaCari,
                                                            int halaman, int ukuranHalaman) throws SQLException {
+        // Subquery "halaman" memilih peminjaman untuk satu halaman, lalu di-JOIN ke detailnya
         String sql = """
                 SELECT halaman.total_data, pm.id_peminjaman, pp.id_pengajuan,
                        m.nim AS nim_mahasiswa, m.nama_lengkap AS nama_mahasiswa,
@@ -83,6 +86,7 @@ public class RiwayatDAO {
             int i = 1;
             ps.setString(i++, status);
             ps.setString(i++, status);
+            // Penanda pencarian kosong/tidak
             ps.setString(i++, polaCari.isEmpty() ? "" : "x");
             ps.setString(i++, polaCari);
             ps.setString(i++, polaCari);
@@ -101,6 +105,7 @@ public class RiwayatDAO {
                         LocalDate kembali = tanggal(rs.getDate("tanggal_dikembalikan"));
                         String namaPenerima = rs.getString("nama_admin_penerima");
                         String statusPeminjaman = rs.getString("status_peminjaman");
+                        // Terlambat: belum kembali tapi lewat rencana, atau kembali setelah rencana
                         boolean terlambat = rencanaKembali != null && (kembali == null
                                 ? LocalDate.now().isAfter(rencanaKembali) : kembali.isAfter(rencanaKembali));
                         baris = new RiwayatPeminjaman(id, rs.getString("nim_mahasiswa"),
@@ -120,6 +125,7 @@ public class RiwayatDAO {
         return new HasilHalaman<>(new ArrayList<>(hasil.values()), total);
     }
 
+    // Riwayat pengajuan milik satu mahasiswa
     public HasilHalaman<RiwayatMahasiswa> getRiwayatSaya(String nim, int halaman,
                                                          int ukuranHalaman) throws SQLException {
         String sql = """

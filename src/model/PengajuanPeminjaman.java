@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+// Pengajuan peminjaman barang oleh mahasiswa, menunggu persetujuan Admin.
 public class PengajuanPeminjaman {
     private int idPengajuan;
     private Mahasiswa mahasiswa;
@@ -30,11 +31,12 @@ public class PengajuanPeminjaman {
         this.alasanPenolakan = alasanPenolakan;
     }
 
-//    note: izin tambah ya (yoan) untuk dao
+    // Konstruktor ringkas (ID saja) untuk DAO
     public PengajuanPeminjaman(int idPengajuan) {
         this.idPengajuan = idPengajuan;
     }
 
+    // Untuk pengajuan baru yang belum punya ID (ID diisi dari database)
     public PengajuanPeminjaman(Mahasiswa mahasiswa, String alasanPengajuan,
                                LocalDate tanggalPengajuan,
                                LocalDate tanggalRencanaPinjam,

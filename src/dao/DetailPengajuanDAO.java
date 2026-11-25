@@ -8,12 +8,13 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/** DAO relasi pengajuan dengan unit yang diminta. */
+// DAO relasi pengajuan dengan unit yang diminta
 public class DetailPengajuanDAO {
     public List<DetailPengajuan> getAll() throws SQLException {
         return getByPengajuanId(null);
     }
 
+    // idPengajuan null berarti ambil semua data
     public List<DetailPengajuan> getByPengajuanId(Integer idPengajuan) throws SQLException {
         String sql = "SELECT id_detail_pengajuan, id_pengajuan, id_unit FROM detail_pengajuan" +
                 (idPengajuan == null ? "" : " WHERE id_pengajuan=?") + " ORDER BY id_detail_pengajuan";

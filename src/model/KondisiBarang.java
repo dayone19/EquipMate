@@ -18,6 +18,7 @@ public class KondisiBarang {
         return jenisKondisi;
     }
 
+    // Menampilkan jenis kondisi saat dipakai di komponen UI
     @Override
     public String toString() {
         return jenisKondisi;

@@ -1,6 +1,6 @@
 package model;
 
-// Mahasiswa (Ketua, Wakil Ketua, Sekretaris)
+// Mahasiswa (Ketua, Wakil Ketua, Sekretaris).
 public class Mahasiswa extends User {
     private String kelas;
     private int tahunMasuk;
@@ -13,7 +13,7 @@ public class Mahasiswa extends User {
         this.tahunMasuk = tahunMasuk;
     }
 
-//    note: izin tambah (yoan) untuk dao pengajuanpeminjaman :>
+    // Konstruktor ringkas (NIM dan nama saja) untuk DAO pengajuan peminjaman
     public Mahasiswa(String nim, String namaLengkap) {
         super(0, nim, namaLengkap, null, null, null, null);
     }

@@ -1,6 +1,6 @@
 package model;
 
-// Staff TU (Admin)
+// Staf TU (Admin)
 public class Admin extends User {
 
     public Admin(int id, String nim, String namaLengkap, String kataSandi, Role role, Jabatan jabatan, Status status) {

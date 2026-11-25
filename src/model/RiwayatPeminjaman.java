@@ -4,16 +4,16 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Ringkasan peminjaman untuk layar riwayat admin. */
+// Ringkasan peminjaman untuk layar riwayat admin.
 public final class RiwayatPeminjaman {
     private final int idPeminjaman;
     private final String nimMahasiswa;
     private final String namaMahasiswa;
     private final LocalDate tanggalPinjam;
     private final LocalDate tanggalRencanaKembali;
-    private LocalDate tanggalDikembalikan;
+    private LocalDate tanggalDikembalikan; // null jika belum dikembalikan
     private final String namaAdminPenyetuju;
-    private String namaAdminPenerima;
+    private String namaAdminPenerima; // null jika belum dikembalikan
     private final String status;
     private final boolean terlambat;
     private final List<DetailRiwayat> unit = new ArrayList<>();

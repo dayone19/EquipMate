@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Ringkasan status pengajuan dan riwayat milik mahasiswa yang sedang login. */
+// Ringkasan status pengajuan dan riwayat milik mahasiswa yang sedang login.
 public final class RiwayatMahasiswa {
     private final int idPengajuan;
     private final LocalDate tanggalPinjam;
