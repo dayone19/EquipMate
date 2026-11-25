@@ -89,7 +89,7 @@ public class DataAlatAdminPanel extends JPanel {
                 for (DetailInventaris unit : inventarisService.getDaftarUnit()) {
                     String namaUnit = unit.getNamaUnit() == null || unit.getNamaUnit().isBlank() ? unit.getBarang().getNama() : unit.getNamaUnit();
                     hasil.add(new Alat(unit.getIdUnit(), unit.getBarang().getNama(), unit.getKodeInventaris(), ikonDariNama(namaUnit), unit.getBarang().getTahunMasuk(), namaUnit,
-                            unit.getKondisi().getJenisKondisi(), unit.getStatusBarang().getStatusBarang(), unit.getBarang().getJumlah(), GambarInventaris.decode(unit.getGambar())));
+                            unit.getKondisi().getJenisKondisi(), unit.getStatusBarang().getStatusBarang(),1, GambarInventaris.decode(unit.getGambar())));
                 }
                 return hasil;
             }
