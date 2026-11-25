@@ -1,6 +1,6 @@
 package service;
 
-/** Pemeriksaan password tanpa akses database. */
+// Pemeriksaan password tanpa akses database. //
 public final class KebijakanSandi {
     private KebijakanSandi() { }
 

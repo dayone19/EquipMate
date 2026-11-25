@@ -39,10 +39,8 @@ public class InventarisService {
     public int hitungDipinjam() { return akses(() -> unitDAO.countByStatus("Dipinjam")); }
     public int hitungMenunggu() { return akses(() -> unitDAO.countByStatus("Diajukan")); }
 
-    /**
-     * Data peminjam untuk unit yang sedang Dipinjam atau Diajukan.
-     * Key: kode inventaris. Value: {nama lengkap, kelas, estimasi pengembalian}.
-     */
+    // Data peminjam untuk unit yang sedang Dipinjam atau Diajukan.
+    // Key: kode inventaris. Value: {nama lengkap, kelas, estimasi pengembalian}.
     public Map<String, String[]> getPeminjamAktif() {
         final String sql =
                 "SELECT di.kode_inventaris, u.nama_lengkap, u.kelas, " +
@@ -113,6 +111,7 @@ public class InventarisService {
             int idBarangBaru = barangDAO.cariAtauBuat(c, nama, tahunMasuk);
             String statusNama = statusAwal(kondisi);
             int idStatus = unitDAO.getStatusId(c, statusNama);
+
             // Mengedit unit nonaktif dengan kondisi Baik memulihkannya menjadi Tersedia.
             DetailInventaris baru = new DetailInventaris(idUnit, kodeBersih, unitNama, gambar,
                     new BarangInventaris(idBarangBaru, nama, tahunMasuk, 0), kondisi, new StatusBarang(idStatus, statusNama));

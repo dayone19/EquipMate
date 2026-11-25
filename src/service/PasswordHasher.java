@@ -31,7 +31,7 @@ public final class PasswordHasher {
         return ITERASI + "$" + enc.encodeToString(salt) + "$" + enc.encodeToString(hash);
     }
 
-    /** Mengembalikan false (bukan exception) untuk input null atau format tersimpan yang tidak valid. */
+    // Mengembalikan false (bukan exception) untuk input null atau format tersimpan yang tidak valid. //
     public static boolean verify(char[] password, String tersimpan) {
         if (password == null || !isHashed(tersimpan)) {
             return false;
@@ -48,7 +48,7 @@ public final class PasswordHasher {
         }
     }
 
-    /** True jika nilai sudah berformat hash (dipakai skrip migrasi agar aman dijalankan ulang). */
+    // True jika nilai sudah berformat hash (dipakai skrip migrasi agar aman dijalankan ulang). //
     public static boolean isHashed(String nilai) {
         return nilai != null && POLA_HASH.matcher(nilai).matches();
     }
