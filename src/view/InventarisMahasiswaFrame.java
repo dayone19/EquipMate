@@ -2,7 +2,7 @@ package view;
 
 import javax.swing.*;
 
-/** Window untuk halaman Daftar Alat (dipakai NavbarPanel untuk pindah halaman). */
+//Window untuk halaman Daftar Alat (dipakai NavbarPanel untuk pindah halaman).
 public class InventarisMahasiswaFrame extends JFrame {
 
     public InventarisMahasiswaFrame() {

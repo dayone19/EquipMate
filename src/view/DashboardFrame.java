@@ -17,14 +17,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Komponen dasar dashboard untuk frame AdminDashboardFrame dan MahasiswaDashboardFrame.
- */
+//Komponen dasar dashboard untuk frame AdminDashboardFrame dan MahasiswaDashboardFrame
 public class DashboardFrame extends JFrame {
     private final boolean dashboardAdmin;
 
-    // ================= WARNA =================
-
+//    warna
     private static final Color OLIVE =
             new Color(0x56, 0x63, 0x25);
 
@@ -37,17 +34,13 @@ public class DashboardFrame extends JFrame {
     private static final Color CARD_BG =
             new Color(0xFD, 0xFF, 0xF7);
 
-
-    // ================= UKURAN =================
-
+//    ukuran
     private static final int PAGE_SIZE = 8;
     private static final int CARD_HEIGHT = 140;
     private static final int CARD_GAP = 16;
     private static final int COLUMN_GAP = 40;
 
-
-    // ================= FONT =================
-
+//    font
     private static final boolean JOSEFIN_INSTALLED =
             Arrays.asList(
                     GraphicsEnvironment
@@ -61,22 +54,16 @@ public class DashboardFrame extends JFrame {
     private static final Font FONT_BOLD =
             loadFont("/fonts/JosefinSans-Bold.ttf");
 
-
-    // ================= DATA =================
-
+//   data
     private final InventarisService inventarisService = new InventarisService();
     private final List<CardData> daftarUnit = new ArrayList<>();
 
-
-    // ================= STATISTIK =================
-
+//   statistik
     private final JLabel lblTersedia = numberLabel("0");
     private final JLabel lblDipinjam = numberLabel("0");
     private final JLabel lblMenunggu = numberLabel("0");
 
-
-    // ================= PAGINATION =================
-
+//    pagination
     private final JPanel listPanel = new JPanel();
 
     private final PageButton btnPrev = new PageButton(true);
@@ -84,9 +71,7 @@ public class DashboardFrame extends JFrame {
 
     private int currentPage = 0;
 
-
-    // ================= CONSTRUCTOR =================
-
+//    constructur
     public DashboardFrame() {
         this(service.SesiPengguna.getPengguna() instanceof Admin);
     }
@@ -107,7 +92,7 @@ public class DashboardFrame extends JFrame {
 
         root.setBackground(CREAM);
 
-        // Navbar bersama (NavbarPanel.java): mode admin / mahasiswa dipilih otomatis
+//        navbar bersama (NavbarPanel.java): mode admin / mahasiswa dipilih otomatis
         root.add(new NavbarPanel(admin), BorderLayout.NORTH);
         root.add(buildBody(), BorderLayout.CENTER);
 
@@ -115,9 +100,7 @@ public class DashboardFrame extends JFrame {
         muatInventaris();
     }
 
-
-    // ================= ISI HALAMAN =================
-
+//    isi halaman
     private JScrollPane buildBody() {
 
         ScrollablePanel content = new ScrollablePanel();
@@ -132,9 +115,7 @@ public class DashboardFrame extends JFrame {
                 new EmptyBorder(30, 48, 30, 48)
         );
 
-
-        // ===== STATISTIK =====
-
+//        statistik
         JPanel stats = new JPanel(
                 new GridLayout(1, 3, 30, 0)
         );
@@ -151,9 +132,7 @@ public class DashboardFrame extends JFrame {
 
         content.add(Box.createVerticalStrut(12));
 
-
-        // ===== JUDUL DAFTAR =====
-
+//        judul daftar
         JLabel heading = new JLabel(dashboardAdmin ? "Ringkasan unit inventaris kampus:" : "Unit inventaris yang dapat dipinjam:");
 
         heading.setFont(font(Font.BOLD, 26));
@@ -166,9 +145,7 @@ public class DashboardFrame extends JFrame {
 
         content.add(Box.createVerticalStrut(12));
 
-
-        // ===== DAFTAR ALAT =====
-
+//        daftar alat
         listPanel.setLayout(
                 new GridLayout(0, 2, COLUMN_GAP, CARD_GAP)
         );
@@ -184,9 +161,7 @@ public class DashboardFrame extends JFrame {
 
         content.add(Box.createVerticalStrut(20));
 
-
-        // ===== PAGINATION =====
-
+//        pagination
         JPanel pager = new JPanel(
                 new FlowLayout(FlowLayout.RIGHT, 10, 0)
         );
@@ -200,9 +175,7 @@ public class DashboardFrame extends JFrame {
 
         content.add(pager);
 
-
-        // Event pagination
-
+//        even pagination
         btnPrev.addActionListener(
                 e -> showPage(currentPage - 1)
         );
@@ -213,9 +186,7 @@ public class DashboardFrame extends JFrame {
 
         showPage(0);
 
-
-        // ===== SCROLL =====
-
+//        scroll
         JScrollPane scroll = new JScrollPane(content);
 
         scroll.setBorder(
@@ -233,9 +204,7 @@ public class DashboardFrame extends JFrame {
         return scroll;
     }
 
-
-    // ================= TAMPILKAN HALAMAN =================
-
+//    tampilkan halaman
     private void showPage(int page) {
 
         int totalPages = Math.max(1, (int) Math.ceil(daftarUnit.size() / (double) PAGE_SIZE));
@@ -327,9 +296,7 @@ public class DashboardFrame extends JFrame {
         }.execute();
     }
 
-
-    // ================= CARD STATISTIK =================
-
+//    card statistik
     private RoundedCard statCard(
             JLabel number,
             String caption
@@ -362,9 +329,7 @@ public class DashboardFrame extends JFrame {
         return card;
     }
 
-
-    // ================= CARD UNIT =================
-
+//    card unit
     private RoundedCard loanCard(CardData d) {
 
         RoundedCard card = new RoundedCard(12);
@@ -429,9 +394,7 @@ public class DashboardFrame extends JFrame {
         return card;
     }
 
-
-    // ================= TEKS CARD =================
-
+//    teks card
     private JLabel cardText(
             String text,
             int style,
@@ -451,9 +414,7 @@ public class DashboardFrame extends JFrame {
         return label;
     }
 
-
-    // ================= ANGKA STATISTIK =================
-
+//    angka statistik
     private static JLabel numberLabel(String text) {
 
         JLabel label = new JLabel(text);
@@ -467,9 +428,7 @@ public class DashboardFrame extends JFrame {
         return label;
     }
 
-
-    // ================= UKURAN COMPONENT =================
-
+//    ukuran component
     private static void fixHeight(
             JComponent component,
             int height
@@ -490,9 +449,7 @@ public class DashboardFrame extends JFrame {
         component.setAlignmentX(Component.LEFT_ALIGNMENT);
     }
 
-
-    // ================= FONT =================
-
+//    font
     private static Font loadFont(String path) {
 
         try (
@@ -538,9 +495,7 @@ public class DashboardFrame extends JFrame {
         return new Font(family, style, size);
     }
 
-
-    // ================= DATA CARD =================
-
+//    data card
     private static class CardData {
         String nama, status, kode, kondisi;
         String peminjam;   // null kalau tersedia
@@ -548,9 +503,7 @@ public class DashboardFrame extends JFrame {
         BufferedImage gambar;
     }
 
-
-    // ================= BADGE STATUS =================
-
+//    bage status
     private static class StatusBadge extends JComponent {
 
         private final String text;
@@ -590,9 +543,7 @@ public class DashboardFrame extends JFrame {
         }
     }
 
-
-    // ================= CUSTOM ROUNDED CARD =================
-
+//    custom rounded card
     private static class RoundedCard extends JPanel {
 
         private final int radius;
@@ -644,9 +595,7 @@ public class DashboardFrame extends JFrame {
         }
     }
 
-
-    // ================= TOMBOL PAGINATION =================
-
+//    tombol pagination
     private static class PageButton extends JButton {
 
         private final boolean left;
@@ -782,9 +731,7 @@ public class DashboardFrame extends JFrame {
         }
     }
 
-
-    // ================= SCROLLABLE PANEL =================
-
+//    scrollable panel
     private static class ScrollablePanel
             extends JPanel implements Scrollable {
 
