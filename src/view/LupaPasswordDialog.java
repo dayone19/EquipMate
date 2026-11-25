@@ -11,7 +11,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Dialog mahasiswa untuk mengganti sandi dengan sandi yang diberikan admin. */
+//Dialog mahasiswa untuk mengganti sandi dengan sandi yang diberikan admin.
 public final class LupaPasswordDialog extends JDialog {
     private static final Logger LOGGER = Logger.getLogger(LupaPasswordDialog.class.getName());
     private static final String GALAT_SISTEM = "Terjadi kesalahan pada sistem. Silakan coba lagi.";

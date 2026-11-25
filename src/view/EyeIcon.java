@@ -6,7 +6,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 
-/** Ikon untuk menampilkan atau menyembunyikan isi password field. */
+//Ikon untuk menampilkan atau menyembunyikan isi password field.
 final class EyeIcon extends JComponent {
     private boolean tampil;
 

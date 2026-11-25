@@ -30,16 +30,11 @@ import java.util.List;
 import java.util.function.Consumer;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-/**
- * Halaman admin "Data Alat" (Daftar Alat) -- sama seperti Daftar Alat mahasiswa,
- * Admin dapat menambah, mengedit, dan menonaktifkan unit.
- * Navbar memakai NavbarPanel(true) (mode admin).
- *
- * Data dimuat dari basis data melalui InventarisService.
- */
+//halaman admin "Daftar Alat"
 public class DataAlatAdminPanel extends JPanel {
 
-    // ===== Warna =====
+
+//    warna
     private static final Color LINE          = new Color(0x2B, 0x2B, 0x2B);
     private static final Color HIJAU         = new Color(0x6C, 0xC3, 0x2B);
     private static final Color MERAH         = new Color(0xFF, 0x52, 0x52);
@@ -79,9 +74,7 @@ public class DataAlatAdminPanel extends JPanel {
         muatDataInventaris();
     }
 
-    // =====================================================================
-    //  DATA DARI DATABASE
-    // =====================================================================
+//    data dari db
     private void muatDataInventaris() {
         new SwingWorker<List<Alat>, Void>() {
             @Override protected List<Alat> doInBackground() {
@@ -99,14 +92,13 @@ public class DataAlatAdminPanel extends JPanel {
             }
         }.execute();
     }
-    //  LAYOUT HALAMAN
-    // =====================================================================
+
+//    layout halaman
     private JComponent buatKonten() {
         JPanel konten = new JPanel(new BorderLayout());
         konten.setOpaque(false);
         konten.setBorder(new EmptyBorder(24, 24, 24, 24));
 
-        // --- judul + subjudul + baris pencarian ---
         JPanel atas = new JPanel();
         atas.setOpaque(false);
         atas.setLayout(new BoxLayout(atas, BoxLayout.Y_AXIS));
@@ -147,7 +139,7 @@ public class DataAlatAdminPanel extends JPanel {
         atas.add(baris);
         konten.add(atas, BorderLayout.NORTH);
 
-        // --- tabel ---
+//        tabel
         JPanel wrapTabel = new JPanel(new BorderLayout());
         wrapTabel.setOpaque(false);
         wrapTabel.setBorder(new EmptyBorder(24, 0, 0, 0));
@@ -270,9 +262,7 @@ public class DataAlatAdminPanel extends JPanel {
         return 0;
     }
 
-    // =====================================================================
-    //  FILTER, HAPUS
-    // =====================================================================
+//    filter dan nonaktifkan
     private void terapkanFilter() {
         List<Alat> hasil = new ArrayList<>();
         for (Alat a : semuaAlat) {
@@ -297,9 +287,7 @@ public class DataAlatAdminPanel extends JPanel {
         }.execute();
     }
 
-    // =====================================================================
-    //  POPUP TAMBAH / EDIT ALAT
-    // =====================================================================
+//    pop up tambah atau edit alat
     private void bukaFormAlat(Alat lama) {
         final boolean edit = lama != null;
         Window pemilik = SwingUtilities.getWindowAncestor(this);
@@ -326,7 +314,6 @@ public class DataAlatAdminPanel extends JPanel {
         RoundedPanel isi = new RoundedPanel(new BorderLayout(), Color.WHITE, Theme.TITLE_GREEN, 3, 18);
         isi.setBorder(new EmptyBorder(20, 30, 18, 30));
 
-        // --- header (tengah): judul + gambar ---
         JPanel head = new JPanel();
         head.setOpaque(false);
         head.setLayout(new BoxLayout(head, BoxLayout.Y_AXIS));
@@ -366,7 +353,7 @@ public class DataAlatAdminPanel extends JPanel {
         head.add(Box.createVerticalStrut(6));
         isi.add(head, BorderLayout.NORTH);
 
-        // --- form ---
+//        form
         Font f = Theme.font(Font.PLAIN, 16);
         HintField fNamaBarang = new HintField("Contoh: Proyektor", f);
         HintField fNamaUnit = new HintField("Contoh: Epson EB-X06", f);
@@ -543,10 +530,7 @@ public class DataAlatAdminPanel extends JPanel {
         return ukuranField(p);
     }
 
-    // =====================================================================
-    //  MODEL DATA
-    // =====================================================================
-    /** Satu baris unit inventaris dari database. */
+//    model data
     private static class Alat {
         int idUnit;
         String namaBarang, kode, ikon, nama, kondisi, status;
@@ -593,9 +577,7 @@ public class DataAlatAdminPanel extends JPanel {
         }
     }
 
-    // =====================================================================
-    //  RENDERER
-    // =====================================================================
+//    renderer
     private static class HeaderRenderer implements TableCellRenderer {
         private final JLabel label = new JLabel("", SwingConstants.CENTER);
 
@@ -706,7 +688,7 @@ public class DataAlatAdminPanel extends JPanel {
         }
     }
 
-    /** Dua tombol bulat: Edit (olive) dan Nonaktifkan (merah). */
+//    tombol button
     private static class AksiCell extends JComponent {
         @Override
         protected void paintComponent(Graphics g) {
@@ -750,10 +732,6 @@ public class DataAlatAdminPanel extends JPanel {
         }
     }
 
-    // =====================================================================
-    //  GAMBAR ALAT (placeholder digambar manual, sama seperti Daftar Alat mahasiswa)
-    //  Kalau nanti sudah ada foto, ganti isi method ini dengan g.drawImage(...)
-    // =====================================================================
     private static void gambarIkon(Graphics2D g, String jenis, int x, int y, int w, int h) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         switch (jenis) {
@@ -817,9 +795,6 @@ public class DataAlatAdminPanel extends JPanel {
         }
     }
 
-    // =====================================================================
-    //  KOMPONEN UI KECIL
-    // =====================================================================
     private static class RoundedPanel extends JPanel {
         private final Color fill, stroke;
         private final int strokeW, radius;
@@ -906,7 +881,7 @@ public class DataAlatAdminPanel extends JPanel {
         }
     }
 
-    /** Kotak pilihan (dropdown) buatan sendiri supaya tampilannya konsisten dengan desain. */
+//    dropdown
     private static class DropdownField extends JComponent {
         private final List<String> opsi;
         private final String placeholder;
@@ -987,7 +962,6 @@ public class DataAlatAdminPanel extends JPanel {
         }
     }
 
-    /** Tombol olive penuh (Tambah Alat). */
     private static class FilledButton extends JButton {
         FilledButton(String teks) {
             super(teks);

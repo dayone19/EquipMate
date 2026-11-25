@@ -12,13 +12,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 
-/**
- * Navbar bersama.
- *  - new NavbarPanel()      -> otomatis: admin jika akun yang login admin, selain itu mahasiswa
- *                              (jadi DashboardFrame / ProfileFrame tidak perlu diubah)
- *  - new NavbarPanel(true)  -> navbar admin: Beranda, Pengajuan, Data Alat, Pengembalian, Kelola Akun, profil (Logout)
- *  - new NavbarPanel(false) -> navbar mahasiswa: Beranda, Panduan, Daftar Alat, profil (Profile + Logout)
- */
+//navbar bersama
 public class NavbarPanel extends JPanel {
 
     private final boolean admin;
@@ -40,22 +34,16 @@ public class NavbarPanel extends JPanel {
     // dropdown profil (muncul saat avatar diklik)
     private final JPopupMenu menuProfil = new JPopupMenu();
 
-    /**
-     * Diingat selama aplikasi berjalan: true setelah navbar admin pernah dipakai.
-     * Dipakai kalau tidak ada sesi login (mis. frame dijalankan langsung dari IntelliJ), supaya
-     * halaman bersama tetap menampilkan navbar admin setelah admin klik Beranda.
-     */
+//     selama aplikasi berjalan: true setelah navbar admin pernah dipakai.
+//     Dipakai kalau tidak ada sesi login (mis. frame dijalankan langsung dari IntelliJ), supaya
+//     halaman bersama tetap menampilkan navbar admin setelah admin klik Beranda.
     private static boolean sesiAdmin = false;
 
-    /** Navbar otomatis: admin atau mahasiswa, sesuai akun yang sedang login. */
+//    Navbar otomatis: admin atau mahasiswa, sesuai akun yang sedang login.
     public NavbarPanel() {
         this(tentukanAdmin());
     }
 
-    /**
-     * Jika ada sesi login, akun admin dikenali dari jenis class-nya (model.Admin); cadangannya
-     * tipeAkun / jabatan bernilai "Admin". Jika tidak ada sesi login, pakai ingatan sesiAdmin.
-     */
     private static boolean tentukanAdmin() {
         Object user = SesiPengguna.getPengguna();
         if (user == null) return sesiAdmin;
@@ -101,7 +89,7 @@ public class NavbarPanel extends JPanel {
         nav.add(avatar, gbc);
         add(nav, BorderLayout.EAST);
 
-        // ===== Perpindahan halaman =====
+//        perpindahan halaman
         lblBeranda.addMouseListener(onClick(() -> {
             if (admin && !(getCurrentWindow() instanceof AdminDashboardFrame)) pindahKe(new AdminDashboardFrame());
             else if (!admin && !(getCurrentWindow() instanceof MahasiswaDashboardFrame)) pindahKe(new MahasiswaDashboardFrame());
@@ -134,7 +122,7 @@ public class NavbarPanel extends JPanel {
         buatMenuProfil();
     }
 
-    // ===== Dropdown Profile / Logout (muncul saat avatar diklik) =====
+//    Dropdown Profile / Logout (muncul saat avatar diklik)
     private void buatMenuProfil() {
         menuProfil.setBackground(Theme.CREAM);
         menuProfil.setBorder(BorderFactory.createEmptyBorder());
@@ -215,7 +203,7 @@ public class NavbarPanel extends JPanel {
         return SwingUtilities.getWindowAncestor(this);
     }
 
-    // pindah halaman //
+    // pindah halaman
     private void pindahKe(JFrame target) {
         Window current = getCurrentWindow();
         if (current != null) {
@@ -224,6 +212,7 @@ public class NavbarPanel extends JPanel {
                 target.setExtendedState(((Frame) current).getExtendedState());
             }
         }
+
         // Admin yang pindah halaman tetap melihat navbar admin, meskipun halaman tujuan
         // (mis. DashboardFrame) membuat navbarnya sendiri dengan mode mahasiswa.
         boolean sudahDiganti = admin && gantiKeNavbarAdmin(target.getContentPane());
@@ -232,7 +221,7 @@ public class NavbarPanel extends JPanel {
         if (current != null) current.dispose();
     }
 
-    /** Cari NavbarPanel di dalam halaman tujuan; kalau masih mode mahasiswa, ganti dengan navbar admin. */
+//    Cari NavbarPanel di dalam halaman tujuan; kalau masih mode mahasiswa, ganti dengan navbar admin.
     private static boolean gantiKeNavbarAdmin(Container wadah) {
         for (int i = 0; i < wadah.getComponentCount(); i++) {
             Component k = wadah.getComponent(i);
@@ -273,7 +262,7 @@ public class NavbarPanel extends JPanel {
     public JLabel getLblKelolaAkun() { return lblKelolaAkun; }
     public JComponent getAvatar() { return avatar; }
 
-    /** Menu di header. */
+//    menu di header
     private static class NavLabel extends JLabel {
         NavLabel(String text) {
             super(text);
@@ -294,7 +283,7 @@ public class NavbarPanel extends JPanel {
         }
     }
 
-    // ikon profil //
+    // ikon profil
     private static class AvatarIcon extends JComponent {
         AvatarIcon() {
             setPreferredSize(new Dimension(54, 54));

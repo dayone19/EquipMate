@@ -19,7 +19,7 @@ public class PanduanFrame extends JFrame {
         setContentPane(root);
     }
 
-    // ================= Background Panduan =================
+//    backgound panduan
     private static class GuidePanel extends JPanel {
 
         // ukuran kanvas desain (bagian di bawah navbar)
@@ -70,7 +70,7 @@ public class PanduanFrame extends JFrame {
             g2.dispose();
         }
 
-        // ---------- judul ----------
+//        judul
         private void drawTitle(Graphics2D g2) {
             g2.setColor(Theme.OLIVE);
             drawCentered(g2, "Panduan Peminjaman Peralatan", Theme.font(Font.BOLD, 52), 726, 79);
@@ -79,7 +79,7 @@ public class PanduanFrame extends JFrame {
                     Theme.font(Font.PLAIN, 24), 734, 128);
         }
 
-        // ---------- panah ----------
+//        panah
         private void drawArrows(Graphics2D g2) {
             g2.setColor(ARROW);
             g2.setStroke(new BasicStroke(3.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
@@ -118,7 +118,6 @@ public class PanduanFrame extends JFrame {
             g2.fill(p);
         }
 
-        // ---------- satu langkah: lingkaran + ikon + badge nomor + label ----------
         private void drawStep(Graphics2D g2, int i) {
             double cx = CENTERS[i][0], cy = CENTERS[i][1];
 
@@ -153,7 +152,6 @@ public class PanduanFrame extends JFrame {
             drawCentered(g2, LABELS[i], Theme.font(Font.BOLD, 24), cx, cy + 79);
         }
 
-        // ---------- ikon-ikon ----------
         private void iconPerson(Graphics2D g) {
             g.setColor(ICON);
             g.fill(new Ellipse2D.Double(-19, -32, 38, 38));
@@ -264,7 +262,7 @@ public class PanduanFrame extends JFrame {
             g.draw(new Line2D.Double(18, 17, 24, 20));
         }
 
-        /** Kotak (kubus isometrik) berwarna krem dengan garis lipatan. */
+//        Kotak (kubus isometrik) berwarna krem dengan garis lipatan.
         private void cube(Graphics2D g, double cx, double cy, double a) {
             double w = a * 0.87;
             Path2D.Double hex = new Path2D.Double();
@@ -288,8 +286,6 @@ public class PanduanFrame extends JFrame {
             g.draw(new Line2D.Double(cx, cy, cx, cy + a));
         }
 
-        // ---------- util teks ----------
-        /** Gambar teks dengan titik tengah (cx, cy). */
         private void drawCentered(Graphics2D g2, String text, Font font, double cx, double cy) {
             g2.setFont(font);
             java.awt.font.FontRenderContext frc = g2.getFontRenderContext();

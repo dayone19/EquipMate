@@ -31,14 +31,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Halaman "Daftar Alat" (inventaris) + popup Form Peminjaman.
- * Navbar dipanggil langsung dari NavbarPanel (file terpisah).
- * Data inventaris dimuat melalui InventarisService.
- */
+//halaman daftar alat (inventaris)
 public class InventarisMahasiswaPanel extends JPanel {
 
-    // ===== Warna (di luar Theme) =====
+//    warna diluar theme
     private static final Color LINE          = new Color(0x2B2B2B);
     private static final Color HIJAU         = new Color(0x6C, 0xC3, 0x2B);
     private static final Color MERAH         = new Color(0xFF, 0x52, 0x52);
@@ -103,14 +99,13 @@ public class InventarisMahasiswaPanel extends JPanel {
         if (n.contains("proyektor")) return "proyektor";
         return "umum";
     }
-    //  LAYOUT HALAMAN
-    // =====================================================================
+
+//    layout halaman
     private JComponent buatKonten() {
         JPanel konten = new JPanel(new BorderLayout());
         konten.setOpaque(false);
         konten.setBorder(new EmptyBorder(24, 24, 28, 24));
 
-        // --- judul + subjudul + search ---
         JPanel atas = new JPanel();
         atas.setOpaque(false);
         atas.setLayout(new BoxLayout(atas, BoxLayout.Y_AXIS));
@@ -139,7 +134,7 @@ public class InventarisMahasiswaPanel extends JPanel {
 
         konten.add(atas, BorderLayout.NORTH);
 
-        // --- tabel ---
+//        tabel
         JPanel wrapTabel = new JPanel(new BorderLayout());
         wrapTabel.setOpaque(false);
         wrapTabel.setBorder(new EmptyBorder(34, 0, 0, 0));
@@ -258,9 +253,7 @@ public class InventarisMahasiswaPanel extends JPanel {
         return kotak;
     }
 
-    // =====================================================================
-    //  POPUP FORM PEMINJAMAN
-    // =====================================================================
+//    popup form peminjaman
     private void bukaFormPeminjaman(Alat alat) {
         Window pemilik = SwingUtilities.getWindowAncestor(this);
         JRootPane root = SwingUtilities.getRootPane(this);
@@ -497,7 +490,7 @@ public class InventarisMahasiswaPanel extends JPanel {
         return p;
     }
 
-    /** Kotak abu-abu berisi kotak teks beberapa baris (untuk Alasan Peminjaman). */
+//    Kotak abu-abu berisi kotak teks beberapa baris (untuk Alasan Peminjaman).
     private JComponent buatAreaPanel(JTextArea area) {
         RoundedPanel p = new RoundedPanel(new BorderLayout(), FIELD_BG, null, 0, 10);
         p.setBorder(new EmptyBorder(10, 14, 10, 14));
@@ -516,7 +509,7 @@ public class InventarisMahasiswaPanel extends JPanel {
         }
     }
 
-    // ----- kalender kecil (popup) -----
+//    popup kalender kecil
     private void tampilkanKalender(Component anchor, HintField target) {
         LocalDate awal = parseTanggal(target.getText());
         if (awal == null) awal = LocalDate.now();
@@ -616,9 +609,7 @@ public class InventarisMahasiswaPanel extends JPanel {
         return l;
     }
 
-    // =====================================================================
-    //  WARNA STATUS / KONDISI
-    // =====================================================================
+//    warna status (kondisi)
     private static Color warnaStatus(String status) {
         switch (status) {
             case "Tersedia":  return HIJAU;
@@ -632,10 +623,7 @@ public class InventarisMahasiswaPanel extends JPanel {
         return "Rusak".equals(kondisi) ? KONDISI_RUSAK : KONDISI_BAIK;
     }
 
-    // =====================================================================
-    //  MODEL DATA
-    // =====================================================================
-    /** Satu baris alat (dummy). Nanti bisa diganti gabungan BarangInventaris + DetailInventaris. */
+//    model data
     private static class Alat {
         final String kode, ikon, nama, kondisi, status;
         final int idUnit, tahun, jumlah;
@@ -671,9 +659,7 @@ public class InventarisMahasiswaPanel extends JPanel {
         @Override public boolean isCellEditable(int r, int c) { return false; }
     }
 
-    // =====================================================================
-    //  RENDERER
-    // =====================================================================
+//    renderer
     private static class HeaderRenderer implements TableCellRenderer {
         private final JLabel label = new JLabel("", SwingConstants.CENTER);
 
@@ -739,7 +725,6 @@ public class InventarisMahasiswaPanel extends JPanel {
         }
     }
 
-    /** Pil berwarna (Kondisi / Status / tombol Pinjam). */
     private static class Pill extends JComponent {
         private String teks = "";
         private Color bg = Color.GRAY, fg = Color.WHITE;
@@ -811,10 +796,7 @@ public class InventarisMahasiswaPanel extends JPanel {
         }
     }
 
-    // =====================================================================
-    //  KOMPONEN UI KECIL
-    // =====================================================================
-    /** Panel dengan sudut membulat + garis tepi. */
+//    komponen ui kecil
     private static class RoundedPanel extends JPanel {
         private final Color fill, stroke;
         private final int strokeW, radius;
@@ -859,7 +841,7 @@ public class InventarisMahasiswaPanel extends JPanel {
         }
     }
 
-    /** JTextField transparan dengan teks petunjuk (placeholder). */
+//    JTextField transparan dengan teks petunjuk (placeholder).
     private static class HintField extends JTextField {
         private final String hint;
 
@@ -886,7 +868,7 @@ public class InventarisMahasiswaPanel extends JPanel {
         }
     }
 
-    /** JTextArea transparan dengan teks petunjuk (placeholder), untuk Alasan Peminjaman. */
+//    JTextArea transparan dengan teks petunjuk (placeholder), untuk Alasan Peminjaman.
     private static class HintTextArea extends JTextArea {
         private final String hint;
 
@@ -973,10 +955,7 @@ public class InventarisMahasiswaPanel extends JPanel {
         }
     }
 
-    // =====================================================================
-    //  GAMBAR ALAT (placeholder gambar, digambar manual)
-    //  Kalau nanti sudah ada file foto, ganti isi method ini dengan g.drawImage(...)
-    // =====================================================================
+//    gambar alat placeholder
     private static void gambarIkon(Graphics2D g, String jenis, int x, int y, int w, int h) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         switch (jenis) {

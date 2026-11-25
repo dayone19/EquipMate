@@ -2,7 +2,7 @@ package view;
 
 import javax.swing.*;
 
-/** Window untuk halaman admin Data Alat (Daftar Alat dengan Tambah / Edit / Hapus). */
+//Window untuk halaman admin Data Alat (Daftar Alat dengan Tambah / Edit / Hapus)
 public class DataAlatAdminFrame extends JFrame {
 
     public DataAlatAdminFrame() {
