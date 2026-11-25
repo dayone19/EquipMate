@@ -30,15 +30,14 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 
-/**
- * Halaman admin "Kelola Akun Mahasiswa".
- * Navbar memakai NavbarPanel yang sudah ada.
- *
- * Mengelola akun mahasiswa melalui AkunMahasiswaService.
- */
+
+//Halaman admin "Kelola Akun Mahasiswa".
+//Navbar memakai NavbarPanel yang sudah ada.
+//Mengelola akun mahasiswa melalui AkunMahasiswaService.
+
 public class KelolaAkunPanel extends JPanel {
 
-    // ===== Warna (di luar Theme) =====
+    // Warna
     private static final Color LINE         = new Color(0x2B, 0x2B, 0x2B);
     private static final Color HIJAU        = new Color(0x6C, 0xC3, 0x2B);
     private static final Color MERAH        = new Color(0xFF, 0x52, 0x52);
@@ -53,7 +52,7 @@ public class KelolaAkunPanel extends JPanel {
     };
     private static final int KOL_AKSI = 6;
     private static final int AKSI_GAP = 42;
-    private static final int AKSI_R = 19;     // radius tombol bulat
+    private static final int AKSI_R = 19;
 
     private static final String SEMUA_KELAS = "Semua Kelas";
 
@@ -73,7 +72,7 @@ public class KelolaAkunPanel extends JPanel {
         super(new BorderLayout());
         setBackground(Theme.CREAM);
 
-        add(new NavbarPanel(true), BorderLayout.NORTH); // navbar admin
+        add(new NavbarPanel(true), BorderLayout.NORTH);
         add(buatKonten(), BorderLayout.CENTER);
 
         terapkanFilter();
@@ -112,15 +111,14 @@ public class KelolaAkunPanel extends JPanel {
             }
         }.execute();
     }
-    // =====================================================================
-    //  LAYOUT HALAMAN
-    // =====================================================================
+
+    // layout halaman
     private JComponent buatKonten() {
         JPanel konten = new JPanel(new BorderLayout());
         konten.setOpaque(false);
         konten.setBorder(new EmptyBorder(24, 24, 20, 24));
 
-        // --- judul + subjudul + baris pencarian ---
+        // judul, subjudul, pencarian
         JPanel atas = new JPanel();
         atas.setOpaque(false);
         atas.setLayout(new BoxLayout(atas, BoxLayout.Y_AXIS));
@@ -163,7 +161,7 @@ public class KelolaAkunPanel extends JPanel {
         atas.add(baris);
         konten.add(atas, BorderLayout.NORTH);
 
-        // --- tabel ---
+        // tabel
         JPanel wrapTabel = new JPanel(new BorderLayout());
         wrapTabel.setOpaque(false);
         wrapTabel.setBorder(new EmptyBorder(22, 0, 14, 0));
@@ -294,7 +292,7 @@ public class KelolaAkunPanel extends JPanel {
         return kotak;
     }
 
-    /** 0 = bukan tombol, 1 = Edit, 2 = Nonaktifkan, 3 = Reset password. */
+// 0 = bukan tombol, 1 = Edit, 2 = Nonaktifkan, 3 = Reset password.
     private int tombolAksiDi(Point p, int row, int col) {
         Rectangle r = tabel.getCellRect(row, col, false);
         double px = p.x - r.x, py = p.y - r.y;
@@ -308,9 +306,7 @@ public class KelolaAkunPanel extends JPanel {
         return 0;
     }
 
-    // =====================================================================
-    //  FILTER, HAPUS
-    // =====================================================================
+    // filter, hapus
     private List<String> daftarKelas() {
         return new ArrayList<>(new TreeSet<>(kelasDariData()));
     }
@@ -416,9 +412,7 @@ public class KelolaAkunPanel extends JPanel {
         }
     }
 
-    // =====================================================================
-    //  POPUP TAMBAH / EDIT AKUN  (layout dua kolom supaya popup tidak tinggi)
-    // =====================================================================
+// pop up tambah / edit akun
     private void bukaFormAkun(Akun lama) {
         final boolean edit = lama != null;
         if (jabatanTersedia.isEmpty() || statusTersedia.isEmpty()) {
@@ -478,7 +472,7 @@ public class KelolaAkunPanel extends JPanel {
             dStatus.setValue(lama.namaStatus);
         }
 
-        // ---- form dua kolom ----
+        // form dua kolom
         JPanel grid = new JPanel(new GridLayout(0, 2, 22, 10));
         grid.setOpaque(false);
         grid.add(kolomForm("NIM", kotakField(fNim, null)));
@@ -492,7 +486,6 @@ public class KelolaAkunPanel extends JPanel {
         }
         isi.add(grid, BorderLayout.CENTER);
 
-        // ---- bawah: pesan error (kiri) + tombol (kanan) ----
         JLabel lblError = new JLabel(" ");
         lblError.setFont(Theme.font(Font.PLAIN, 14));
         lblError.setForeground(new Color(0xD3, 0x2F, 0x2F));
@@ -576,7 +569,7 @@ public class KelolaAkunPanel extends JPanel {
         } else JOptionPane.showMessageDialog(this, pesan, "Kesalahan", JOptionPane.ERROR_MESSAGE);
     }
 
-    /** Label + field ditumpuk vertikal, dipakai untuk satu sel di form dua kolom. */
+//    Label + field ditumpuk vertikal, dipakai untuk satu sel di form dua kolom.
     private JComponent kolomForm(String label, JComponent isi) {
         JPanel p = new JPanel();
         p.setOpaque(false);
@@ -600,7 +593,7 @@ public class KelolaAkunPanel extends JPanel {
         return c;
     }
 
-    /** Kotak abu-abu berisi input (+ ikon opsional di kanan). */
+//    Kotak abu-abu berisi input (+ ikon opsional di kanan)
     private JComponent kotakField(JComponent input, JComponent ikonKanan) {
         RoundedPanel p = new RoundedPanel(new BorderLayout(8, 0), FIELD_BG, null, 0, 10);
         p.setBorder(new EmptyBorder(0, 14, 0, 8));
@@ -609,10 +602,8 @@ public class KelolaAkunPanel extends JPanel {
         return ukuranField(p);
     }
 
-    // =====================================================================
-    //  MODEL DATA
-    // =====================================================================
-    /** Satu akun mahasiswa (cerminan baris tabel users, tanpa kata sandi). */
+// model data
+    // Satu akun mahasiswa (cerminan baris tabel users, tanpa kata sandi).
     private static class Akun {
         String nim, nama, kelas, namaJabatan, namaStatus;
         int tahun, idJabatan, idStatus;
@@ -645,9 +636,7 @@ public class KelolaAkunPanel extends JPanel {
         @Override public boolean isCellEditable(int r, int c) { return false; }
     }
 
-    // =====================================================================
-    //  RENDERER
-    // =====================================================================
+// renderer
     private static class HeaderRenderer implements TableCellRenderer {
         private final JLabel label = new JLabel("", SwingConstants.CENTER);
 
@@ -730,7 +719,7 @@ public class KelolaAkunPanel extends JPanel {
         }
     }
 
-    /** Tombol bulat Edit, Nonaktifkan, dan Reset password. */
+    // Tombol bulat Edit, Nonaktifkan, dan Reset password.
     private static class AksiCell extends JComponent {
         private boolean resetAktif;
 
@@ -742,7 +731,7 @@ public class KelolaAkunPanel extends JPanel {
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             double cx = getWidth() / 2.0, cy = getHeight() / 2.0;
 
-            // --- Edit ---
+            // Edit
             double ex = cx - AKSI_GAP;
             g2.setColor(Theme.OLIVE);
             g2.fill(new Ellipse2D.Double(ex - AKSI_R, cy - AKSI_R, AKSI_R * 2, AKSI_R * 2));
@@ -762,7 +751,7 @@ public class KelolaAkunPanel extends JPanel {
             g2.drawLine((int) Math.round(ex - 2), (int) Math.round(cy + 2),
                     (int) Math.round(ex + 7), (int) Math.round(cy - 7));
 
-            // --- Nonaktifkan ---
+            // Nonaktifkan
             double dx = cx;
             g2.setColor(MERAH);
             g2.fill(new Ellipse2D.Double(dx - AKSI_R, cy - AKSI_R, AKSI_R * 2, AKSI_R * 2));
@@ -790,9 +779,7 @@ public class KelolaAkunPanel extends JPanel {
         }
     }
 
-    // =====================================================================
-    //  KOMPONEN UI KECIL
-    // =====================================================================
+// komponen ui kecil
     private static class RoundedPanel extends JPanel {
         private final Color fill, stroke;
         private final int strokeW, radius;
@@ -905,7 +892,7 @@ public class KelolaAkunPanel extends JPanel {
         }
     }
 
-    /** Kotak pilihan (dropdown) buatan sendiri supaya tampilannya konsisten dengan desain. */
+    // Kotak pilihan (dropdown) buatan sendiri supaya tampilannya konsisten dengan desain.
     private static class DropdownField extends JComponent {
         private List<String> opsi;
         private final String placeholder;
@@ -993,7 +980,7 @@ public class KelolaAkunPanel extends JPanel {
         }
     }
 
-    /** Tombol olive penuh (Tambah Akun). */
+    // Tombol olive penuh (Tambah Akun)
     private static class FilledButton extends JButton {
         FilledButton(String teks) {
             super(teks);
@@ -1017,7 +1004,7 @@ public class KelolaAkunPanel extends JPanel {
         }
     }
 
-    /** Tombol pil krem dengan garis hijau (Batal / Simpan). */
+    // Tombol pil krem dengan garis hijau (Batal / Simpan).
     private static class OutlineButton extends JButton {
         OutlineButton(String teks) {
             super(teks);

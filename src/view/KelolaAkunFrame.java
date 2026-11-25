@@ -2,7 +2,7 @@ package view;
 
 import javax.swing.*;
 
-/** Window untuk halaman admin Kelola Akun Mahasiswa. */
+//halaman admin Kelola Akun Mahasiswa.
 public class KelolaAkunFrame extends JFrame {
 
     public KelolaAkunFrame() {
