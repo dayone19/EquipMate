@@ -37,9 +37,8 @@ public class NavbarPanel extends JPanel {
     private final AvatarIcon avatar = new AvatarIcon();
     private final AuthService authService = new AuthService();
 
-    // dropdown profil (muncul saat hover)
+    // dropdown profil (muncul saat avatar diklik)
     private final JPopupMenu menuProfil = new JPopupMenu();
-    private final Timer timerTutup = new Timer(250, e -> menuProfil.setVisible(false));
 
     /**
      * Diingat selama aplikasi berjalan: true setelah navbar admin pernah dipakai.
@@ -135,25 +134,10 @@ public class NavbarPanel extends JPanel {
         buatMenuProfil();
     }
 
-    // ===== Dropdown Profile / Logout (hover) =====
+    // ===== Dropdown Profile / Logout (muncul saat avatar diklik) =====
     private void buatMenuProfil() {
-        timerTutup.setRepeats(false);
-
         menuProfil.setBackground(Theme.CREAM);
         menuProfil.setBorder(BorderFactory.createEmptyBorder());
-
-        // tampilan hover: tetap terbuka selama kursor di avatar / menu; tutup setelah keluar dari keduanya
-        MouseAdapter hover = new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                timerTutup.stop();
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                timerTutup.restart();
-            }
-        };
 
         // "Profile" hanya untuk mahasiswa (halaman riwayat peminjaman)
         if (!admin) {
@@ -162,7 +146,6 @@ public class NavbarPanel extends JPanel {
                 menuProfil.setVisible(false);
                 if (!(getCurrentWindow() instanceof ProfileFrame)) pindahKe(new ProfileFrame());
             });
-            itemProfile.addMouseListener(hover);
             menuProfil.add(itemProfile);
         }
 
@@ -171,16 +154,27 @@ public class NavbarPanel extends JPanel {
             menuProfil.setVisible(false);
             logout(); // fungsi logout lama
         });
-        itemLogout.addMouseListener(hover);
         menuProfil.add(itemLogout);
 
-        avatar.addMouseListener(hover);
-        menuProfil.addMouseListener(hover);
-
+        // Klik avatar: buka menu. Klik lagi saat menu terbuka: tutup.
+        // Swing menutup popup duluan saat tombol mouse ditekan, jadi kita catat dulu
+        // apakah menu sedang terbuka sebelum itu terjadi.
         avatar.addMouseListener(new MouseAdapter() {
+            private boolean tadiTerbuka = false;
+
             @Override
-            public void mouseEntered(MouseEvent e) {
-                tampilkanMenuProfil();
+            public void mousePressed(MouseEvent e) {
+                tadiTerbuka = menuProfil.isVisible();
+            }
+
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (tadiTerbuka) {
+                    // menu sudah ditutup oleh Swing, biarkan tertutup
+                    tadiTerbuka = false;
+                } else {
+                    tampilkanMenuProfil();
+                }
             }
         });
     }
@@ -200,7 +194,6 @@ public class NavbarPanel extends JPanel {
     }
 
     private void tampilkanMenuProfil() {
-        timerTutup.stop();
         if (menuProfil.isVisible()) return;
         // rata kanan dengan ikon avatar
         menuProfil.show(avatar, avatar.getWidth() - menuProfil.getPreferredSize().width, avatar.getHeight() + 4);

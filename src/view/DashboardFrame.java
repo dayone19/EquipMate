@@ -15,6 +15,7 @@ import java.io.InputStream;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Komponen dasar dashboard untuk frame AdminDashboardFrame dan MahasiswaDashboardFrame.
@@ -40,7 +41,7 @@ public class DashboardFrame extends JFrame {
     // ================= UKURAN =================
 
     private static final int PAGE_SIZE = 8;
-    private static final int CARD_HEIGHT = 128;
+    private static final int CARD_HEIGHT = 140;
     private static final int CARD_GAP = 16;
     private static final int COLUMN_GAP = 40;
 
@@ -61,10 +62,10 @@ public class DashboardFrame extends JFrame {
             loadFont("/fonts/JosefinSans-Bold.ttf");
 
 
-    // ================= DATA DUMMY =================
+    // ================= DATA =================
 
     private final InventarisService inventarisService = new InventarisService();
-    private final List<Object[]> daftarUnit = new ArrayList<>();
+    private final List<CardData> daftarUnit = new ArrayList<>();
 
 
     // ================= STATISTIK =================
@@ -144,7 +145,7 @@ public class DashboardFrame extends JFrame {
 
         stats.add(statCard(lblTersedia, "Tersedia"));
         stats.add(statCard(lblDipinjam, "Dipinjam"));
-        stats.add(statCard(lblMenunggu, "Menunggu"));
+        stats.add(statCard(lblMenunggu, "Diajukan"));
 
         content.add(stats);
 
@@ -256,15 +257,7 @@ public class DashboardFrame extends JFrame {
 
 
         for (int i = start; i < end; i++) {
-
-            listPanel.add(
-                    loanCard(
-                            (String) daftarUnit.get(i)[0],
-                            (String) daftarUnit.get(i)[1],
-                            (String) daftarUnit.get(i)[2],
-                            (BufferedImage) daftarUnit.get(i)[3]
-                    )
-            );
+            listPanel.add(loanCard(daftarUnit.get(i)));
         }
 
 
@@ -286,27 +279,49 @@ public class DashboardFrame extends JFrame {
                 int dipinjam = inventarisService.hitungDipinjam();
                 int menunggu = inventarisService.hitungMenunggu();
                 List<DetailInventaris> units = inventarisService.getDaftarUnit();
+                // key: kode inventaris, value: {nama, kelas, estimasiPengembalian}
+                Map<String, String[]> pinjam = inventarisService.getPeminjamAktif();
+
                 SwingUtilities.invokeLater(() -> {
                     lblTersedia.setText(String.valueOf(tersedia));
                     lblDipinjam.setText(String.valueOf(dipinjam));
                     lblMenunggu.setText(String.valueOf(menunggu));
                     daftarUnit.clear();
+
                     for (DetailInventaris unit : units) {
-                        if ("Dihapus".equalsIgnoreCase(unit.getStatusBarang().getStatusBarang())) continue;
+                        String status = unit.getStatusBarang().getStatusBarang();
+                        if ("Dihapus".equalsIgnoreCase(status)) continue;
+
                         String nama = unit.getNamaUnit() == null || unit.getNamaUnit().isBlank()
                                 ? unit.getBarang().getNama() : unit.getNamaUnit();
-                        daftarUnit.add(new Object[]{nama, "Kode: " + unit.getKodeInventaris() + " • " + unit.getStatusBarang().getStatusBarang(),
-                                "Kondisi: " + unit.getKondisi().getJenisKondisi(), GambarInventaris.decode(unit.getGambar())});
+
+                        boolean tampilPinjam = "Dipinjam".equalsIgnoreCase(status)
+                                || "Diajukan".equalsIgnoreCase(status);
+                        String[] info = tampilPinjam ? pinjam.get(unit.getKodeInventaris()) : null;
+
+                        CardData d = new CardData();
+                        d.nama = nama;
+                        d.status = status;
+                        d.kode = unit.getKodeInventaris();
+                        d.kondisi = unit.getKondisi().getJenisKondisi();
+                        d.gambar = GambarInventaris.decode(unit.getGambar());
+                        if (info != null) {
+                            d.peminjam = info[0] + " (" + info[1] + ")";
+                            d.estimasi = info[2];
+                        }
+                        daftarUnit.add(d);
                     }
                     showPage(0);
                 });
                 return null;
             }
+
             @Override protected void done() {
                 try { get(); }
                 catch (Exception e) {
                     JOptionPane.showMessageDialog(DashboardFrame.this,
-                            "Data inventaris tidak dapat dimuat. Periksa koneksi database.", "Kesalahan", JOptionPane.ERROR_MESSAGE);
+                            "Data inventaris tidak dapat dimuat. Periksa koneksi database.",
+                            "Kesalahan", JOptionPane.ERROR_MESSAGE);
                 }
             }
         }.execute();
@@ -348,60 +363,65 @@ public class DashboardFrame extends JFrame {
     }
 
 
-    // ================= CARD PEMINJAMAN =================
+    // ================= CARD UNIT =================
 
-    private RoundedCard loanCard(
-            String alat,
-            String peminjam,
-            String batas,
-            BufferedImage gambar
-    ) {
+    private RoundedCard loanCard(CardData d) {
 
         RoundedCard card = new RoundedCard(12);
 
         card.setLayout(null);
 
 
+        final BufferedImage gambar = d.gambar;
+
         JComponent foto = new JComponent() {
+            @Override
             protected void paintComponent(Graphics g) {
                 if (gambar != null) {
-                    Graphics2D g2=(Graphics2D)g.create(); double s=Math.min(88d/gambar.getWidth(),88d/gambar.getHeight());
-                    int w=(int)(gambar.getWidth()*s),h=(int)(gambar.getHeight()*s); g2.drawImage(gambar,8+(88-w)/2,(CARD_HEIGHT-h)/2,w,h,null); g2.dispose();
-                } else { g.setColor(new Color(0xC9,0xD4,0xB6)); g.fillRoundRect(8,20,88,88,12,12); }
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    double s = Math.min(88d / gambar.getWidth(), 88d / gambar.getHeight());
+                    int w = (int) (gambar.getWidth() * s), h = (int) (gambar.getHeight() * s);
+                    g2.drawImage(gambar, 8 + (88 - w) / 2, (CARD_HEIGHT - h) / 2, w, h, null);
+                    g2.dispose();
+                } else {
+                    g.setColor(new Color(0xC9, 0xD4, 0xB6));
+                    g.fillRoundRect(8, (CARD_HEIGHT - 88) / 2, 88, 88, 12, 12);
+                }
             }
         };
-        foto.setBounds(0,0,104,CARD_HEIGHT); card.add(foto);
-        card.add(
-                cardText(
-                        alat,
-                        Font.BOLD,
-                        19,
-                        112,
-                        12
-                )
-        );
+        foto.setBounds(0, 0, 104, CARD_HEIGHT);
+        card.add(foto);
 
 
-        card.add(
-                cardText(
-                        "Peminjam: " + peminjam,
-                        Font.PLAIN,
-                        16,
-                        112,
-                        48
-                )
-        );
+        // Baris 1: nama unit + badge status di sebelahnya
+        JLabel nama = cardText(d.nama, Font.BOLD, 19, 112, 10);
+        int namaW = Math.min(nama.getPreferredSize().width, 260);
+        nama.setBounds(112, 10, namaW, 28);
+        card.add(nama);
+
+        StatusBadge badge = new StatusBadge(d.status);
+        badge.setBounds(112 + namaW + 10, 14, badge.getPreferredSize().width, 22);
+        card.add(badge);
 
 
-        card.add(
-                cardText(
-                        "Batas pengembalian: " + batas,
-                        Font.PLAIN,
-                        16,
-                        112,
-                        80
-                )
-        );
+        // Baris berikutnya: kode, peminjam, kondisi, estimasi pengembalian
+        int y = 42;
+        final int step = 22;
+
+        card.add(cardText("Kode: " + d.kode, Font.PLAIN, 15, 112, y));
+        y += step;
+
+        if (d.peminjam != null) {
+            card.add(cardText("Peminjam: " + d.peminjam, Font.PLAIN, 15, 112, y));
+            y += step;
+        }
+
+        card.add(cardText("Kondisi: " + d.kondisi, Font.PLAIN, 15, 112, y));
+        y += step;
+
+        if (d.estimasi != null) {
+            card.add(cardText("Estimasi pengembalian: " + d.estimasi, Font.PLAIN, 15, 112, y));
+        }
 
 
         fixHeight(card, CARD_HEIGHT);
@@ -516,6 +536,58 @@ public class DashboardFrame extends JFrame {
                 : Font.SANS_SERIF;
 
         return new Font(family, style, size);
+    }
+
+
+    // ================= DATA CARD =================
+
+    private static class CardData {
+        String nama, status, kode, kondisi;
+        String peminjam;   // null kalau tersedia
+        String estimasi;   // null kalau tersedia
+        BufferedImage gambar;
+    }
+
+
+    // ================= BADGE STATUS =================
+
+    private static class StatusBadge extends JComponent {
+
+        private final String text;
+        private final Color bg;
+
+        StatusBadge(String text) {
+            this.text = text == null ? "" : text;
+            if ("Tersedia".equalsIgnoreCase(text))      bg = new Color(0x5E, 0x8C, 0x31);
+            else if ("Dipinjam".equalsIgnoreCase(text)) bg = new Color(0xC0, 0x78, 0x2A);
+            else if ("Diajukan".equalsIgnoreCase(text)) bg = new Color(0x4A, 0x7F, 0xA8);
+            else                                        bg = new Color(0x88, 0x88, 0x88);
+            setFont(font(Font.BOLD, 13));
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            FontMetrics fm = getFontMetrics(getFont());
+            return new Dimension(fm.stringWidth(text) + 20, 22);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+            g2.setColor(bg);
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), getHeight(), getHeight());
+
+            g2.setColor(Color.WHITE);
+            g2.setFont(getFont());
+            FontMetrics fm = g2.getFontMetrics();
+            int x = (getWidth() - fm.stringWidth(text)) / 2;
+            int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
+            g2.drawString(text, x, y);
+            g2.dispose();
+        }
     }
 
 

@@ -10,9 +10,14 @@ import model.KondisiBarang;
 import model.StatusBarang;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 public class InventarisService {
@@ -33,6 +38,40 @@ public class InventarisService {
     public int hitungTersedia() { return akses(() -> unitDAO.countByStatus("Tersedia")); }
     public int hitungDipinjam() { return akses(() -> unitDAO.countByStatus("Dipinjam")); }
     public int hitungMenunggu() { return akses(() -> unitDAO.countByStatus("Diajukan")); }
+
+    /**
+     * Data peminjam untuk unit yang sedang Dipinjam atau Diajukan.
+     * Key: kode inventaris. Value: {nama lengkap, kelas, estimasi pengembalian}.
+     */
+    public Map<String, String[]> getPeminjamAktif() {
+        final String sql =
+                "SELECT di.kode_inventaris, u.nama_lengkap, u.kelas, " +
+                        "COALESCE(pb.tanggal_kembali, pp.tanggal_rencana_kembali) AS estimasi " +
+                        "FROM detail_inventaris di " +
+                        "JOIN detail_pengajuan dp ON dp.id_unit = di.id_unit " +
+                        "JOIN pengajuan_peminjaman pp ON pp.id_pengajuan = dp.id_pengajuan " +
+                        "LEFT JOIN peminjaman_barang pb ON pb.id_pengajuan = pp.id_pengajuan " +
+                        "JOIN users u ON u.nim = pp.id_mahasiswa " +
+                        "WHERE (di.id_status_barang = 3 AND pp.id_status_pengajuan = 1) " +
+                        "   OR (di.id_status_barang = 2 AND pb.id_status_peminjaman = 1) " +
+                        "ORDER BY pp.id_pengajuan";
+        return akses(() -> {
+            Map<String, String[]> map = new HashMap<>();
+            DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd MMM yyyy");
+            try (Connection c = DatabaseConnection.getConnection();
+                 PreparedStatement ps = c.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    java.sql.Date d = rs.getDate("estimasi");
+                    map.put(rs.getString("kode_inventaris"), new String[]{
+                            rs.getString("nama_lengkap"),
+                            rs.getString("kelas"),
+                            d == null ? "-" : d.toLocalDate().format(fmt)});
+                }
+            }
+            return map;
+        });
+    }
 
     public void tambahUnit(Admin admin, String namaBarang, String namaUnit, String kode, String tahun, String namaKondisi, byte[] gambarMentah) {
         OtorisasiAdmin.pastikanAdminAktif(admin);

@@ -6,8 +6,8 @@ import model.*;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+//Akses data unit fisik inventaris.
 
-/** Akses data unit fisik inventaris. */
 public class DetailInventarisDAO {
     private static final String JOIN_PENGGUNAAN_AKTIF = """
             LEFT JOIN (
