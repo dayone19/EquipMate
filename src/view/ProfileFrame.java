@@ -23,12 +23,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.time.format.DateTimeFormatter;
 
-/**
- * Halaman Profile: sapaan pengguna + Riwayat Peminjaman.
- * Navbar memakai NavbarPanel yang sudah ada (tidak diduplikasi).
- *
- * Riwayat pengajuan dimuat berdasarkan sesi mahasiswa aktif.
- */
+// Halaman Profile: sapaan pengguna + Riwayat Peminjaman.
+// Navbar memakai NavbarPanel yang sudah ada (tidak diduplikasi).
+//
+// Riwayat pengajuan dimuat berdasarkan sesi mahasiswa aktif.
 public class ProfileFrame extends JFrame {
 
     private static final Color LINE          = new Color(0x2B, 0x2B, 0x2B);
@@ -125,7 +123,7 @@ public class ProfileFrame extends JFrame {
 
     private static String tanggal(java.time.LocalDate d) { return d == null ? "-" : FORMAT_TANGGAL.format(d); }
 
-    /** Dipanggil saat tombol "Lihat detail" diklik -> tampilkan popup detail peminjaman. */
+    // Dipanggil saat tombol "Lihat detail" diklik untuk menampilkan popup detail peminjaman.
     protected void lihatDetail(Riwayat r) {
         tampilkanDetail(r);
     }
@@ -400,7 +398,7 @@ public class ProfileFrame extends JFrame {
         root.setGlassPane(glassLama);
     }
 
-    /** Satu baris form read-only: label tebal + kotak abu-abu berisi teks. */
+    // Satu baris form read-only: label tebal + kotak abu-abu berisi teks.
     private void tambahBaris(JPanel form, String label, String nilai, boolean banyakBaris) {
         JLabel l = new JLabel(label);
         l.setFont(Theme.font(Font.BOLD, 16));
@@ -451,7 +449,7 @@ public class ProfileFrame extends JFrame {
     // =====================================================================
     //  MODEL
     // =====================================================================
-    /** Satu baris pengajuan beserta unit-unitnya. */
+    // Satu baris pengajuan beserta unit-unitnya.
     protected static class Riwayat {
         final String tglPinjam, tglKembali, namaAlat, kode, kondisi, status, namaPeminjam, alasanPenolakan;
         final int jumlah;
@@ -546,7 +544,7 @@ public class ProfileFrame extends JFrame {
         }
     }
 
-    /** Sel "Nama Alat": placeholder gambar (ukuran tetap) + nama + kode + kondisi. */
+    // Sel "Nama Alat": placeholder gambar (ukuran tetap) + nama + kode + kondisi.
     private static class NamaAlatCell extends JPanel {
         private final JLabel nama = new JLabel();
         private final JLabel kode = new JLabel();
@@ -601,7 +599,7 @@ public class ProfileFrame extends JFrame {
         }
     }
 
-    /** Pil berwarna (badge status & tombol Lihat detail). */
+    // Pil berwarna (badge status & tombol Lihat detail).
     private static class Pill extends JComponent {
         private String teks = "";
         private Color bg = Color.GRAY, fg = Color.WHITE;
@@ -679,7 +677,7 @@ public class ProfileFrame extends JFrame {
         }
     }
 
-    /** Tombol panah bulat untuk pagination. */
+    // Tombol panah bulat untuk pagination.
     private static class PanahButton extends JComponent {
         private final boolean kiri;
 

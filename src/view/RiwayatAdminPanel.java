@@ -27,15 +27,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Halaman read-only riwayat peminjaman untuk admin.
- *
- * Tampilan mengikuti bahasa desain halaman Pengajuan:
- *  - judul di tengah, bar pencarian + dropdown status + tombol Muat ulang
- *  - tabel dalam kotak bulat dengan header krem, pil status berwarna
- *  - klik baris membuka popup "Detail riwayat" (tanpa JOptionPane)
- *  - paging "Sebelumnya / Halaman x dari y / Berikutnya"
- */
+// Halaman read-only riwayat peminjaman untuk admin.
+//
+// Tampilan mengikuti bahasa desain halaman Pengajuan:
+// - judul di tengah, bar pencarian + dropdown status + tombol Muat ulang
+// - tabel dalam kotak bulat dengan header krem, pil status berwarna
+// - klik baris membuka popup "Detail riwayat" (tanpa JOptionPane)
+// - paging "Sebelumnya / Halaman x dari y / Berikutnya"
 public final class RiwayatAdminPanel extends JPanel {
 
     // ===== Warna (sama dengan PengajuanAdminPanel) =====
@@ -488,7 +486,7 @@ public final class RiwayatAdminPanel extends JPanel {
 
     private static String kosong(String s) { return s == null || s.trim().isEmpty() ? DASH : s; }
 
-    /** Label tebal + kotak baca-saja ditumpuk vertikal. */
+    // Label tebal + kotak baca-saja ditumpuk vertikal.
     private JComponent kolomDetail(String label, JComponent kotak) {
         JPanel p = new JPanel();
         p.setOpaque(false);
@@ -506,7 +504,7 @@ public final class RiwayatAdminPanel extends JPanel {
         return p;
     }
 
-    /** Kotak abu-abu berisi teks satu baris, baca-saja. */
+    // Kotak abu-abu berisi teks satu baris, baca-saja.
     private JComponent kotakBaca(String nilai) {
         RoundedPanel kotak = new RoundedPanel(new BorderLayout(), FIELD_BG, null, 0, 8);
         kotak.setBorder(new EmptyBorder(0, 12, 0, 12));
@@ -520,7 +518,7 @@ public final class RiwayatAdminPanel extends JPanel {
         return kotak;
     }
 
-    /** Satu baris unit: kode tebal, nama alat, dan pil kondisi. */
+    // Satu baris unit: kode tebal, nama alat, dan pil kondisi.
     private JComponent barisUnit(DetailRiwayat unit) {
         RoundedPanel baris = new RoundedPanel(new BorderLayout(12, 0), FIELD_BG, null, 0, 8);
         baris.setBorder(new EmptyBorder(0, 12, 0, 8));
@@ -639,7 +637,7 @@ public final class RiwayatAdminPanel extends JPanel {
         }
     }
 
-    /** Sel dua baris: baris atas tebal, baris bawah kecil (nama + NIM, jumlah unit + kode). */
+    // Sel dua baris: baris atas tebal, baris bawah kecil (nama + NIM, jumlah unit + kode).
     private static final class DuaBarisCell extends JPanel {
         private final JLabel atas = new JLabel();
         private final JLabel bawah = new JLabel();
@@ -664,7 +662,7 @@ public final class RiwayatAdminPanel extends JPanel {
         }
     }
 
-    /** Pil berwarna dengan teks putih (status, keterlambatan, kondisi unit). */
+    // Pil berwarna dengan teks putih (status, keterlambatan, kondisi unit).
     private static final class StatusPill extends JComponent {
         private final int lebarMin, ukuranFont;
         private String teks = "";
@@ -787,7 +785,7 @@ public final class RiwayatAdminPanel extends JPanel {
         }
     }
 
-    /** Dropdown buatan sendiri; item terpilih ditandai warna latar dan huruf tebal. */
+    // Dropdown buatan sendiri; item terpilih ditandai warna latar dan huruf tebal.
     private static final class DropdownField extends JComponent {
         private final List<String> opsi;
         private final String prefix;
@@ -869,7 +867,7 @@ public final class RiwayatAdminPanel extends JPanel {
         }
     }
 
-    /** Tombol "Muat ulang" dengan ikon panah melingkar. */
+    // Tombol "Muat ulang" dengan ikon panah melingkar.
     private static final class RefreshButton extends JButton {
         private final String label;
 
@@ -919,7 +917,7 @@ public final class RiwayatAdminPanel extends JPanel {
         }
     }
 
-    /** Tombol pil krem dengan garis hijau (Sebelumnya / Berikutnya). */
+    // Tombol pil krem dengan garis hijau (Sebelumnya / Berikutnya).
     private static final class OutlineButton extends JButton {
         OutlineButton(String teks) {
             super(teks);
@@ -958,7 +956,7 @@ public final class RiwayatAdminPanel extends JPanel {
         }
     }
 
-    /** Tombol "Detail" di dalam sel tabel: pil krem, garis hijau tebal, teks tebal (gaya sama dengan Kembali). */
+    // Tombol "Detail" di dalam sel tabel: pil krem, garis hijau tebal, teks tebal (gaya sama dengan Kembali).
     private static final class DetailCell extends JComponent {
         @Override
         protected void paintComponent(Graphics g) {
@@ -981,7 +979,7 @@ public final class RiwayatAdminPanel extends JPanel {
         }
     }
 
-    /** Tombol "Kembali" di popup detail: pil krem, garis hijau tebal, teks tebal besar. */
+    // Tombol "Kembali" di popup detail: pil krem, garis hijau tebal, teks tebal besar.
     private static final class KembaliButton extends JButton {
         KembaliButton(String teks) {
             super(teks);

@@ -2,7 +2,7 @@ package view;
 
 import javax.swing.*;
 
-/** Window admin untuk pengelolaan pengembalian. */
+// Window admin untuk pengelolaan pengembalian.
 public class PengembalianFrame extends JFrame {
     public PengembalianFrame() {
         super("EquipMate - Pengembalian");

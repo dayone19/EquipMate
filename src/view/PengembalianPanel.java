@@ -20,7 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Halaman admin untuk mencatat pengembalian beserta kondisi masing-masing unit. */
+// Halaman admin untuk mencatat pengembalian beserta kondisi masing-masing unit.
 public class PengembalianPanel extends JPanel {
 
     // ===== Warna (disamakan dengan PengajuanAdminPanel) =====
@@ -208,7 +208,7 @@ public class PengembalianPanel extends JPanel {
         }.execute();
     }
 
-    /** Menampilkan dialog; mengembalikan map idUnit -> idKondisi, atau null jika dibatalkan. */
+    // Menampilkan dialog; mengembalikan map idUnit -> idKondisi, atau null jika dibatalkan.
     private Map<Integer, Integer> dialogKondisi(Peminjaman p, List<KondisiBarang> pilihan) {
         Window pemilik = SwingUtilities.getWindowAncestor(this);
         Runnable pulihkan = redupkan();
@@ -325,7 +325,7 @@ public class PengembalianPanel extends JPanel {
         return disimpan[0] ? hasil : null;
     }
 
-    /** Meredupkan halaman di belakang popup (sama seperti di PengajuanAdminPanel). */
+    // Meredupkan halaman di belakang popup (sama seperti di PengajuanAdminPanel).
     private Runnable redupkan() {
         JRootPane root = SwingUtilities.getRootPane(this);
         if (root == null) return () -> { };
@@ -350,7 +350,7 @@ public class PengembalianPanel extends JPanel {
     //  KOMPONEN UI KECIL
     // =====================================================================
 
-    /** Card putih melengkung dengan garis aksen warna status di sisi kiri dan bayangan tipis. */
+    // Card putih melengkung dengan garis aksen warna status di sisi kiri dan bayangan tipis.
     private static class RoundedCard extends JPanel {
         private static final int RADIUS = 20;
         private static final int SHADOW = 3;
@@ -394,7 +394,7 @@ public class PengembalianPanel extends JPanel {
         }
     }
 
-    /** Label berbentuk pil (nama unit, badge ID, status batas kembali). */
+    // Label berbentuk pil (nama unit, badge ID, status batas kembali).
     private static class Chip extends JComponent {
         private final String teks;
         private final Color bg, fg;
@@ -433,7 +433,7 @@ public class PengembalianPanel extends JPanel {
         }
     }
 
-    /** Pilihan kondisi berupa dua segmen (Baik / Rusak); hijau untuk Baik, merah untuk Rusak. */
+    // Pilihan kondisi berupa dua segmen (Baik / Rusak); hijau untuk Baik, merah untuk Rusak.
     private static class KondisiToggle extends JComponent {
         private static final int LEBAR_SEGMEN = 100;
         private static final int TINGGI = 38;
@@ -533,7 +533,7 @@ public class PengembalianPanel extends JPanel {
         }
     }
 
-    /** Tombol pil hijau tua solid (aksi utama). */
+    // Tombol pil hijau tua solid (aksi utama).
     private static class SolidButton extends JButton {
         SolidButton(String teks) {
             super(teks);
@@ -561,7 +561,7 @@ public class PengembalianPanel extends JPanel {
         }
     }
 
-    /** Tombol pil krem dengan garis hijau (Batal). */
+    // Tombol pil krem dengan garis hijau (Batal).
     private static class OutlineButton extends JButton {
         OutlineButton(String teks) {
             super(teks);

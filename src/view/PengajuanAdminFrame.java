@@ -2,7 +2,7 @@ package view;
 
 import javax.swing.*;
 
-/** Window untuk halaman admin Pengajuan. */
+// Window untuk halaman admin Pengajuan. //
 public class PengajuanAdminFrame extends JFrame {
 
     public PengajuanAdminFrame() {

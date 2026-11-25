@@ -22,7 +22,7 @@ public final class Theme {
     private Theme() {
     }
 
-    /** style: Font.PLAIN atau Font.BOLD. */
+    // style: Font.PLAIN atau Font.BOLD.
     public static Font font(int style, int size) {
         Font base = (style == Font.BOLD) ? FONT_BOLD : FONT_REGULAR;
         if (base != null) return base.deriveFont((float) size);
