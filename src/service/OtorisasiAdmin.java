@@ -2,7 +2,7 @@ package service;
 
 import model.Admin;
 
-/** Pemeriksaan otorisasi untuk operasi administrasi. */
+// Pemeriksaan otorisasi untuk operasi administrasi. */
 public final class OtorisasiAdmin {
     private OtorisasiAdmin() { }
 

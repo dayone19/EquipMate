@@ -15,7 +15,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-/** Aturan dan operasi akun mahasiswa yang hanya dapat dijalankan admin aktif. */
+// Aturan dan operasi akun mahasiswa yang hanya dapat dijalankan admin aktif.
 public class AkunMahasiswaService {
     private final UserDAO userDAO;
     private final JabatanDAO jabatanDAO;
@@ -53,8 +53,12 @@ public class AkunMahasiswaService {
         String kelasBersih = ValidasiAkunMahasiswa.kelas(kelas);
         int tahunMasuk = ValidasiAkunMahasiswa.tahun(tahun);
         String hash;
-        try { KebijakanSandi.validasi(sandi); hash = PasswordHasher.hash(sandi); }
-        finally { if (sandi != null) Arrays.fill(sandi, '\0'); }
+        try {
+            KebijakanSandi.validasi(sandi);
+            hash = PasswordHasher.hash(sandi);
+        } finally {
+            if (sandi != null) Arrays.fill(sandi, '\0');
+        }
 
         dalamTransaksi(c -> {
             userDAO.kunciBarisMahasiswa(c);
@@ -123,7 +127,7 @@ public class AkunMahasiswaService {
         });
     }
 
-    /** Mengganti sandi akun mahasiswa aktif dan mengembalikan sandi acak hanya sekali ke pemanggil. */
+    // Mengganti sandi akun mahasiswa aktif dan mengembalikan sandi acak hanya sekali ke pemanggil.
     public char[] resetSandi(Admin admin, String nim) {
         OtorisasiAdmin.pastikanAdminAktif(admin);
         String nimBersih = ValidasiAkunMahasiswa.nim(nim);
@@ -161,14 +165,21 @@ public class AkunMahasiswaService {
         return hasil;
     }
 
-    private static boolean isAktif(Status status) { return "Aktif".equalsIgnoreCase(status.getNamaStatus()); }
+    private static boolean isAktif(Status status) {
+        return "Aktif".equalsIgnoreCase(status.getNamaStatus());
+    }
 
     private static <T> T dalamTransaksi(Operasi<T> operasi) {
         try (Connection c = DatabaseConnection.getConnection()) {
             c.setAutoCommit(false);
-            try { T hasil = operasi.jalankan(c); c.commit(); return hasil; }
-            catch (IllegalArgumentException e) { rollback(c, e); throw e; }
-            catch (SQLIntegrityConstraintViolationException e) {
+            try {
+                T hasil = operasi.jalankan(c);
+                c.commit();
+                return hasil;
+            } catch (IllegalArgumentException e) {
+                rollback(c, e);
+                throw e;
+            } catch (SQLIntegrityConstraintViolationException e) {
                 rollback(c, e);
                 if (e.getErrorCode() == 1062) throw new IllegalArgumentException("NIM sudah terdaftar.", e);
                 throw new IllegalStateException("Gagal menyimpan akun mahasiswa.", e);
@@ -176,12 +187,21 @@ public class AkunMahasiswaService {
                 rollback(c, e);
                 throw new IllegalStateException("Gagal menyimpan akun mahasiswa.", e);
             }
-        } catch (SQLException e) { throw new IllegalStateException("Gagal mengakses database akun mahasiswa.", e); }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Gagal mengakses database akun mahasiswa.", e);
+        }
     }
 
     private static void rollback(Connection c, Exception e) {
-        try { c.rollback(); } catch (SQLException rollbackError) { e.addSuppressed(rollbackError); }
+        try {
+            c.rollback();
+        } catch (SQLException rollbackError) {
+            e.addSuppressed(rollbackError);
+        }
     }
 
-    @FunctionalInterface private interface Operasi<T> { T jalankan(Connection c) throws Exception; }
+    @FunctionalInterface
+    private interface Operasi<T> {
+        T jalankan(Connection c) throws Exception;
+    }
 }
