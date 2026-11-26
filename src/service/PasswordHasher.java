@@ -48,7 +48,7 @@ public final class PasswordHasher {
         }
     }
 
-    // True jika nilai sudah berformat hash (dipakai skrip migrasi agar aman dijalankan ulang). //
+    // True jika nilai sudah berformat hash (dipakai skrip migrasi agar aman dijalankan ulang)
     public static boolean isHashed(String nilai) {
         return nilai != null && POLA_HASH.matcher(nilai).matches();
     }

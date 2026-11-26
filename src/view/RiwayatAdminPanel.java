@@ -36,7 +36,7 @@ import java.util.function.Consumer;
 // - paging "Sebelumnya / Halaman x dari y / Berikutnya"
 public final class RiwayatAdminPanel extends JPanel {
 
-    // ===== Warna (sama dengan PengajuanAdminPanel) =====
+//    warna
     private static final Color LINE          = new Color(0x2B, 0x2B, 0x2B);
     private static final Color HIJAU         = new Color(0x6C, 0xC3, 0x2B);
     private static final Color MERAH         = new Color(0xFF, 0x4D, 0x4D);
@@ -98,9 +98,7 @@ public final class RiwayatAdminPanel extends JPanel {
         muatData();
     }
 
-    // =====================================================================
-    //  LAYOUT
-    // =====================================================================
+//    layout
     private JComponent buatAtas() {
         JPanel atas = new JPanel(new BorderLayout());
         atas.setOpaque(false);
@@ -212,7 +210,7 @@ public final class RiwayatAdminPanel extends JPanel {
         header.setPreferredSize(new Dimension(0, 56));
         header.setDefaultRenderer(new HeaderRenderer());
 
-        // klik di mana pun pada baris -> buka detail
+        // buka detail
         tabel.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -271,9 +269,7 @@ public final class RiwayatAdminPanel extends JPanel {
         return bawah;
     }
 
-    // =====================================================================
-    //  DATA
-    // =====================================================================
+//    data
     private void muatData() {
         setLoading(true);
         if (pemuatAktif != null) pemuatAktif.cancel(true);
@@ -343,9 +339,6 @@ public final class RiwayatAdminPanel extends JPanel {
         return ORANYE;
     }
 
-    // =====================================================================
-    //  LAPISAN REDUP (di belakang popup)
-    // =====================================================================
     private Runnable redupkan() {
         JRootPane root = SwingUtilities.getRootPane(this);
         if (root == null) return () -> { };
@@ -366,9 +359,7 @@ public final class RiwayatAdminPanel extends JPanel {
         };
     }
 
-    // =====================================================================
-    //  POPUP DETAIL RIWAYAT
-    // =====================================================================
+//    popup detail riwayat
     private void tampilkanDetail(RiwayatPeminjaman r) {
         Window pemilik = SwingUtilities.getWindowAncestor(this);
         Runnable pulihkan = redupkan();
@@ -415,7 +406,7 @@ public final class RiwayatAdminPanel extends JPanel {
         kepala.add(pilWrap, BorderLayout.EAST);
         isi.add(kepala, BorderLayout.NORTH);
 
-        // ---- isi: data (2 kolom) + daftar unit ----
+//        isi data
         JPanel grid = new JPanel(new GridLayout(0, 2, 14, 8));
         grid.setOpaque(false);
         grid.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -464,7 +455,7 @@ public final class RiwayatAdminPanel extends JPanel {
         tengah.add(scrollUnit);
         isi.add(tengah, BorderLayout.CENTER);
 
-        // ---- bawah: tombol Kembali ----
+//        tombol kembali
         KembaliButton kembali = new KembaliButton("Kembali");
         kembali.addActionListener(e -> dialog.dispose());
         JPanel bawah = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
@@ -548,9 +539,7 @@ public final class RiwayatAdminPanel extends JPanel {
         return baris;
     }
 
-    // =====================================================================
-    //  MODEL TABEL
-    // =====================================================================
+//    model tabel
     private static final class TabelModel extends AbstractTableModel {
         private List<RiwayatPeminjaman> data = new ArrayList<>();
 
@@ -568,9 +557,7 @@ public final class RiwayatAdminPanel extends JPanel {
         @Override public boolean isCellEditable(int r, int c) { return false; }
     }
 
-    // =====================================================================
-    //  RENDERER
-    // =====================================================================
+//    header
     private static final class HeaderRenderer implements TableCellRenderer {
         private final JLabel label = new JLabel("", SwingConstants.CENTER);
 

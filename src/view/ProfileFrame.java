@@ -133,15 +133,12 @@ public class ProfileFrame extends JFrame {
     protected void halamanSebelumnya() { if (halaman > 1) { halaman--; muatHalaman(); } }
     protected void halamanBerikutnya() { if (halaman < jumlahHalaman) { halaman++; muatHalaman(); } }
 
-    // =====================================================================
-    //  LAYOUT
-    // =====================================================================
+//    layout
     private JComponent buatKonten() {
         JPanel konten = new JPanel(new BorderLayout());
         konten.setOpaque(false);
         konten.setBorder(new EmptyBorder(16, 24, 14, 24));
 
-        // --- sapaan ---
         User user = SesiPengguna.getPengguna();
         String nama = user != null ? user.getNamaLengkap() : "Mahasiswa";
         String peran = user != null
@@ -276,10 +273,7 @@ public class ProfileFrame extends JFrame {
         return kotak;
     }
 
-    // =====================================================================
-    //  POPUP DETAIL PEMINJAMAN
-    //  Disetujui / Menunggu / Dipinjam -> tanpa alasan. Ditolak -> + Alasan penolakan.
-    // =====================================================================
+//    popup peminjaman
     private void tampilkanDetail(Riwayat r) {
         JRootPane root = getRootPane();
         Component glassLama = root.getGlassPane();
@@ -301,7 +295,6 @@ public class ProfileFrame extends JFrame {
         RoundedPanel isi = new RoundedPanel(new BorderLayout(), Color.WHITE, Theme.TITLE_GREEN, 3, 18);
         isi.setBorder(new EmptyBorder(22, 30, 20, 30));
 
-        // --- header (tengah): judul, placeholder gambar, nama alat ---
         JPanel head = new JPanel();
         head.setOpaque(false);
         head.setLayout(new BoxLayout(head, BoxLayout.Y_AXIS));
@@ -341,7 +334,6 @@ public class ProfileFrame extends JFrame {
         head.add(Box.createVerticalStrut(14));
         isi.add(head, BorderLayout.NORTH);
 
-        // --- form (rata kiri, read-only) ---
         JPanel form = new JPanel();
         form.setOpaque(false);
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
@@ -358,7 +350,6 @@ public class ProfileFrame extends JFrame {
         }
         isi.add(form, BorderLayout.CENTER);
 
-        // --- tombol Kembali ---
         JButton kembali = new JButton("Kembali") {
             @Override
             protected void paintComponent(Graphics g) {
@@ -640,9 +631,6 @@ public class ProfileFrame extends JFrame {
         }
     }
 
-    // =====================================================================
-    //  KOMPONEN KECIL
-    // =====================================================================
     private static class RoundedPanel extends JPanel {
         private final Color fill, stroke;
         private final int strokeW, radius;

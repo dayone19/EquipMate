@@ -13,6 +13,7 @@ import model.StatusPengajuan;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.ArrayList;
@@ -65,7 +66,6 @@ public class PengajuanService {
         if (tanggalPinjam.isBefore(LocalDate.now())) throw new IllegalArgumentException("Tanggal pinjam tidak boleh sebelum hari ini.");
         if (tanggalKembali.isBefore(tanggalPinjam)) throw new IllegalArgumentException("Tanggal kembali tidak boleh sebelum tanggal pinjam.");
         if (alasan == null || alasan.isBlank()) throw new IllegalArgumentException("Alasan peminjaman wajib diisi.");
-
         try (Connection c = DatabaseConnection.getConnection()) {
             c.setAutoCommit(false);
             try {

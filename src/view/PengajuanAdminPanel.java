@@ -34,7 +34,7 @@ import java.util.function.Consumer;
 // Admin dapat menyetujui, menolak, melihat detail, mencari, dan memfilter pengajuan.
 public class PengajuanAdminPanel extends JPanel {
 
-    // ===== Warna =====
+//    warna
     private static final Color LINE          = new Color(0x2B, 0x2B, 0x2B);
     private static final Color HIJAU         = new Color(0x6C, 0xC3, 0x2B);
     private static final Color MERAH         = new Color(0xFF, 0x4D, 0x4D);
@@ -85,10 +85,6 @@ public class PengajuanAdminPanel extends JPanel {
         add(buatKonten(), BorderLayout.CENTER);
         refreshData(); // Memuat data pengajuan ketika halaman pertama kali dibuka.
     }
-
-    // =====================================================================
-    //  PENGAMBILAN DATA DARI DATABASE
-    // =====================================================================
 
     // Mengambil daftar pengajuan melalui PengajuanService menggunakan SwingWorker
     // agar proses database tidak menghambat respons tampilan aplikasi.
@@ -147,9 +143,7 @@ public class PengajuanAdminPanel extends JPanel {
         }.execute();
     }
 
-    // =====================================================================
-    //  LAYOUT HALAMAN
-    // =====================================================================
+//    layout halaman
 
     // Menyusun komponen utama halaman, yaitu bagian pencarian, filter,
     // tombol refresh, dan tabel daftar pengajuan.
@@ -426,10 +420,6 @@ public class PengajuanAdminPanel extends JPanel {
         );
     }
 
-    // =====================================================================
-    //  FILTER, REFRESH, DAN PERSETUJUAN
-    // =====================================================================
-
     // Menyaring data berdasarkan status dan kata kunci pencarian.
     // Hasil penyaringan kemudian dikirim ke model tabel.
     private void terapkanFilter() {
@@ -537,10 +527,6 @@ public class PengajuanAdminPanel extends JPanel {
                 : pesan;
     }
 
-    // =====================================================================
-    //  LAPISAN REDUP DI BELAKANG POPUP
-    // =====================================================================
-
     // Meredupkan tampilan window ketika popup dibuka.
     // Runnable yang dikembalikan digunakan untuk mengembalikan tampilan semula.
     private Runnable redupkan() {
@@ -570,10 +556,7 @@ public class PengajuanAdminPanel extends JPanel {
         };
     }
 
-    // =====================================================================
-    //  POPUP ALASAN PENOLAKAN
-    // =====================================================================
-
+//    popup alasan penolakan
     // Menampilkan dialog untuk mengisi alasan penolakan pengajuan.
     private void bukaDialogTolak(Pengajuan p) {
         Window pemilik = SwingUtilities.getWindowAncestor(this);
@@ -999,10 +982,6 @@ public class PengajuanAdminPanel extends JPanel {
         }
     }
 
-    // =====================================================================
-    //  RENDERER TABEL
-    // =====================================================================
-
     // Mengatur tampilan judul kolom pada bagian header tabel.
     private static class HeaderRenderer implements TableCellRenderer {
         private final JLabel label = new JLabel("", SwingConstants.CENTER);
@@ -1231,10 +1210,6 @@ public class PengajuanAdminPanel extends JPanel {
             );
         }
     }
-
-    // =====================================================================
-    //  KOMPONEN UI KECIL
-    // =====================================================================
 
     // Panel dengan sudut membulat yang dapat memiliki warna isi dan garis tepi.
     private static class RoundedPanel extends JPanel {

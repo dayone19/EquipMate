@@ -23,7 +23,7 @@ import java.util.Map;
 // Halaman admin untuk mencatat pengembalian beserta kondisi masing-masing unit.
 public class PengembalianPanel extends JPanel {
 
-    // ===== Warna (disamakan dengan PengajuanAdminPanel) =====
+//    warna
     private static final Color HIJAU        = new Color(0x6C, 0xC3, 0x2B);
     private static final Color MERAH        = new Color(0xFF, 0x4D, 0x4D);
     private static final Color ORANYE       = new Color(0xFF, 0xB7, 0x4D);
@@ -100,13 +100,7 @@ public class PengembalianPanel extends JPanel {
         daftar.revalidate(); daftar.repaint();
     }
 
-    // =====================================================================
-    //  CARD PEMINJAMAN
-    //    baris 1: nama peminjam + badge ID
-    //    baris 2: unit sebagai chip
-    //    baris 3: status batas kembali (hijau / oranye / merah)
-    //    kanan  : tombol Catat Pengembalian
-    // =====================================================================
+//    card peminjaman
     private JComponent kartu(Peminjaman p) {
         LocalDate batas = p.getTanggalKembali();
         long sisa = ChronoUnit.DAYS.between(LocalDate.now(), batas);
@@ -115,7 +109,7 @@ public class PengembalianPanel extends JPanel {
         RoundedCard card = new RoundedCard(new BorderLayout(20, 0), aksen);
         card.setBorder(new EmptyBorder(16, 28, 16, 22));
 
-        // ---- baris 1: nama + badge ID ----
+//        baris 1
         JLabel nama = new JLabel(p.getPengajuan().getMahasiswa().getNamaLengkap());
         nama.putClientProperty("html.disable", Boolean.TRUE);
         nama.setFont(Theme.font(Font.BOLD, 22));
@@ -128,14 +122,14 @@ public class PengembalianPanel extends JPanel {
         baris1.add(nama);
         baris1.add(badge);
 
-        // ---- baris 2: chip unit ----
+//        baris 2
         JPanel baris2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         baris2.setOpaque(false);
         for (DetailPengajuan d : p.getPengajuan().getDaftarDetail()) {
             baris2.add(new Chip(d.getUnit().getNamaUnit(), TOMBOL_BG, Theme.TITLE_GREEN, false));
         }
 
-        // ---- baris 3: status batas kembali ----
+//        baris 3
         String teksStatus;
         Color bg, fg;
         if (sisa < 0) {
@@ -171,7 +165,7 @@ public class PengembalianPanel extends JPanel {
         baris2.setBorder(new EmptyBorder(0, 0, 10, 0));
         card.add(kiri, BorderLayout.CENTER);
 
-        // ---- tombol ----
+//        tombol
         SolidButton btn = new SolidButton("Catat Pengembalian");
         btn.setPreferredSize(new Dimension(210, 46));
         btn.addActionListener(e -> bukaForm(p));
@@ -185,9 +179,7 @@ public class PengembalianPanel extends JPanel {
         return card;
     }
 
-    // =====================================================================
-    //  POPUP KONDISI UNIT
-    // =====================================================================
+//    popup kondisi uni
     private void bukaForm(Peminjaman p) {
         List<KondisiBarang> pilihan;
         try { pilihan = service.getPilihanKondisi(); }
@@ -219,7 +211,7 @@ public class PengembalianPanel extends JPanel {
 
         RoundedPanel isi = new RoundedPanel(new BorderLayout(), Color.WHITE, Theme.TITLE_GREEN, 3, 18);
 
-        // ---- judul + sub judul ----
+//        judul
         JLabel judul = new JLabel("Kondisi Unit Saat Dikembalikan");
         judul.setFont(Theme.font(Font.BOLD, 24));
         judul.setForeground(Theme.TITLE_GREEN);
@@ -243,7 +235,7 @@ public class PengembalianPanel extends JPanel {
         kepalaWrap.add(kepala, BorderLayout.CENTER);
         isi.add(kepalaWrap, BorderLayout.NORTH);
 
-        // ---- satu baris per unit: nama + kode di kiri, toggle di kanan ----
+//        satu  baris per unit
         JPanel baris = new JPanel();
         baris.setOpaque(false);
         baris.setLayout(new BoxLayout(baris, BoxLayout.Y_AXIS));
@@ -289,7 +281,7 @@ public class PengembalianPanel extends JPanel {
         scroll.setPreferredSize(new Dimension(580, tinggiBaris));
         isi.add(scroll, BorderLayout.CENTER);
 
-        // ---- tombol bawah ----
+//        tombol bawah
         OutlineButton btnBatal = new OutlineButton("Batal");
         SolidButton btnSimpan = new SolidButton("Simpan Pengembalian");
         btnBatal.setPreferredSize(new Dimension(96, 40));
@@ -346,11 +338,6 @@ public class PengembalianPanel extends JPanel {
         };
     }
 
-    // =====================================================================
-    //  KOMPONEN UI KECIL
-    // =====================================================================
-
-    // Card putih melengkung dengan garis aksen warna status di sisi kiri dan bayangan tipis.
     private static class RoundedCard extends JPanel {
         private static final int RADIUS = 20;
         private static final int SHADOW = 3;
