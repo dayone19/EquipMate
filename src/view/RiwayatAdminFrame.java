@@ -1,7 +1,7 @@
 package view;
 
 import javax.swing.*;
-import java.awt();
+import java.awt.*;
 
 // Jendela riwayat pinjaman yang hanya dapat dibuka oleh admin.
 public final class RiwayatAdminFrame extends JFrame {
