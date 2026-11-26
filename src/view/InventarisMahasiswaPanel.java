@@ -419,7 +419,8 @@ public class InventarisMahasiswaPanel extends JPanel {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(FIELD_BG);
                 g2.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 8, 8));
-                gambarIkon(g2, alat.ikon, (getWidth() - 92) / 2, (getHeight() - 66) / 2, 92, 66);
+                if (alat.gambar != null) GambarInventaris.gambar(g2, alat.gambar, 6, 6, getWidth() - 12, getHeight() - 12);
+                else gambarIkon(g2, alat.ikon, (getWidth() - 92) / 2, (getHeight() - 66) / 2, 92, 66);
                 g2.dispose();
             }
         };

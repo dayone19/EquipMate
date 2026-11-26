@@ -17,7 +17,7 @@ public class PengembalianDAO {
                    pm.id_status_peminjaman,sp.nama_status AS status_peminjaman,
                    m.nim,m.nama_lengkap,pp.alasan_pengajuan,pp.tanggal_pengajuan,
                    pp.tanggal_rencana_pinjam,pp.tanggal_rencana_kembali,pp.id_status_pengajuan,
-                   dp.id_detail_pengajuan,di.id_unit,di.kode_inventaris,
+                   dp.id_detail_pengajuan,di.id_unit,di.kode_inventaris,di.gambar,
                    COALESCE(NULLIF(di.nama_unit,''),bi.nama) AS nama_unit,
                    bi.id_barang,bi.nama AS nama_barang,bi.tahun_masuk,bi.jumlah,
                    kb.id_kondisi,kb.jenis_kondisi,sb.id_status_barang,sb.status_barang
@@ -73,7 +73,7 @@ public class PengembalianDAO {
             }
             int unitId = rs.getInt("id_unit");
             DetailInventaris unit = new DetailInventaris(unitId, rs.getString("kode_inventaris"),
-                    rs.getString("nama_unit"), null,
+                    rs.getString("nama_unit"), rs.getBytes("gambar"),
                     new BarangInventaris(rs.getInt("id_barang"), rs.getString("nama_barang"), rs.getInt("tahun_masuk"), rs.getInt("jumlah")),
                     new KondisiBarang(rs.getInt("id_kondisi"), rs.getString("jenis_kondisi")),
                     new StatusBarang(rs.getInt("id_status_barang"), rs.getString("status_barang")));

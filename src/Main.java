@@ -2,7 +2,7 @@ import view.LoginFrame;
 
 import javax.swing.SwingUtilities;
 
-/** Entry point aplikasi EquipMate. */
+// Entry point aplikasi EquipMate
 public final class Main {
     private Main() { }
 

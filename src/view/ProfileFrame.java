@@ -14,6 +14,7 @@ import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumnModel;
 import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
@@ -115,10 +116,11 @@ public class ProfileFrame extends JFrame {
             nama.add(d.getNama()); kode.add(d.getKode());
             kondisi.add(d.getKode() + ": " + (d.getKondisi() == null ? "-" : d.getKondisi()));
         }
+        BufferedImage gambar = r.getUnit().isEmpty() ? null : GambarInventaris.decode(r.getUnit().get(0).getGambar());
         return new Riwayat(tanggal(r.getTanggalPinjam()), tanggal(r.getTanggalKembali()),
                 nama.isEmpty() ? "-" : String.join(", ", nama), String.join(", ", kode),
                 kondisi.isEmpty() ? "-" : String.join("; ", kondisi), r.getUnit().size(),
-                r.getStatus(), SesiPengguna.getPengguna().getNamaLengkap(), r.getAlasanPenolakan());
+                r.getStatus(), SesiPengguna.getPengguna().getNamaLengkap(), r.getAlasanPenolakan(), gambar);
     }
 
     private static String tanggal(java.time.LocalDate d) { return d == null ? "-" : FORMAT_TANGGAL.format(d); }
@@ -316,6 +318,7 @@ public class ProfileFrame extends JFrame {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(PLACEHOLDER);
                 g2.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 6, 6));
+                GambarInventaris.gambar(g2, r.gambar, 4, 4, getWidth() - 8, getHeight() - 8);
                 g2.dispose();
             }
         };
@@ -453,9 +456,10 @@ public class ProfileFrame extends JFrame {
     protected static class Riwayat {
         final String tglPinjam, tglKembali, namaAlat, kode, kondisi, status, namaPeminjam, alasanPenolakan;
         final int jumlah;
+        final BufferedImage gambar;
 
         Riwayat(String tglPinjam, String tglKembali, String namaAlat, String kode,
-                String kondisi, int jumlah, String status, String namaPeminjam, String alasanPenolakan) {
+                String kondisi, int jumlah, String status, String namaPeminjam, String alasanPenolakan, BufferedImage gambar) {
             this.namaPeminjam = namaPeminjam;
             this.alasanPenolakan = alasanPenolakan;
             this.tglPinjam = tglPinjam;
@@ -465,6 +469,7 @@ public class ProfileFrame extends JFrame {
             this.kondisi = kondisi;
             this.jumlah = jumlah;
             this.status = status;
+            this.gambar = gambar;
         }
     }
 
@@ -549,6 +554,7 @@ public class ProfileFrame extends JFrame {
         private final JLabel nama = new JLabel();
         private final JLabel kode = new JLabel();
         private final JLabel kondisi = new JLabel();
+        private BufferedImage gambarData;
 
         NamaAlatCell() {
             super(new BorderLayout(12, 0));
@@ -562,6 +568,7 @@ public class ProfileFrame extends JFrame {
                     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                     g2.setColor(PLACEHOLDER);
                     g2.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 6, 6));
+                    GambarInventaris.gambar(g2, gambarData, 3, 3, getWidth() - 6, getHeight() - 6);
                     g2.dispose();
                 }
             };
@@ -593,6 +600,8 @@ public class ProfileFrame extends JFrame {
         }
 
         void set(Riwayat r) {
+            gambarData = r.gambar;
+            repaint();
             nama.setText(r.namaAlat);
             kode.setText("Kode: " + r.kode);
             kondisi.setText("Kondisi: " + r.kondisi);

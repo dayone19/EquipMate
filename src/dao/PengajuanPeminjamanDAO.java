@@ -29,7 +29,7 @@ public class PengajuanPeminjamanDAO {
                        sap.id_status_pengajuan,sap.nama_status AS status_pengajuan,
                        spm.nama_status AS status_peminjaman,
                        dp.id_detail_pengajuan,di.id_unit,di.kode_inventaris,
-                       COALESCE(NULLIF(di.nama_unit,''),bi.nama) AS nama_unit,
+                       COALESCE(NULLIF(di.nama_unit,''),bi.nama) AS nama_unit,di.gambar,
                        bi.id_barang,bi.nama AS nama_barang,bi.tahun_masuk,bi.jumlah,
                        kb.id_kondisi,kb.jenis_kondisi,sb.id_status_barang,sb.status_barang
                 FROM pengajuan_peminjaman pp
@@ -61,7 +61,7 @@ public class PengajuanPeminjamanDAO {
                 int idUnit = rs.getInt("id_unit");
                 if (!rs.wasNull() && !sudahAdaUnit(pengajuan, idUnit)) {
                     pengajuan.tambahDetail(new model.DetailPengajuan(rs.getInt("id_detail_pengajuan"), id,
-                            new model.DetailInventaris(idUnit, rs.getString("kode_inventaris"), rs.getString("nama_unit"), null,
+                            new model.DetailInventaris(idUnit, rs.getString("kode_inventaris"), rs.getString("nama_unit"), rs.getBytes("gambar"),
                                     new model.BarangInventaris(rs.getInt("id_barang"), rs.getString("nama_barang"), rs.getInt("tahun_masuk"), rs.getInt("jumlah")),
                                     new model.KondisiBarang(rs.getInt("id_kondisi"), rs.getString("jenis_kondisi")),
                                     new model.StatusBarang(rs.getInt("id_status_barang"), rs.getString("status_barang")))));

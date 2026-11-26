@@ -197,8 +197,11 @@ public class LoginFrame extends JFrame {
         form.add(txtNim);
 
         form.add(textLabel("Password", Font.BOLD, 24, 25, 122, 400, 30));
-        txtPassword.setBounds(s(17), s(162), s(416), s(54));
+        txtPassword.setBounds(s(17), s(162), s(368), s(54));
         form.add(txtPassword);
+        EyeIcon eye = new EyeIcon(txtPassword);
+        eye.setBounds(s(390), s(162), s(40), s(54));
+        form.add(eye);
 
         lblForgot.setBounds(s(25), s(222), s(134), s(26));
         form.add(lblForgot);

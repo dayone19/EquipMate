@@ -17,6 +17,7 @@ import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumnModel;
 import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Arc2D;
@@ -100,6 +101,8 @@ public class PengajuanAdminPanel extends JPanel {
 
                 for (PengajuanPeminjaman p : pengajuanService.getDaftarPengajuan()) {
                     List<String> namaUnit = new ArrayList<>();
+                    BufferedImage gambar = p.getDaftarDetail().isEmpty() ? null
+                            : GambarInventaris.decode(p.getDaftarDetail().get(0).getUnit().getGambar());
 
                     // Mengambil nama setiap unit yang tercatat dalam detail pengajuan.
                     for (DetailPengajuan detail : p.getDaftarDetail()) {
@@ -119,7 +122,8 @@ public class PengajuanAdminPanel extends JPanel {
                                     && "Dipinjam".equalsIgnoreCase(p.getStatusPeminjaman())
                                     ? ST_DIPINJAM : p.getStatus().getNamaStatus(),
                             p.getAlasanPengajuan(),
-                            p.getAlasanPenolakan()
+                            p.getAlasanPenolakan(),
+                            gambar
                     ));
                 }
                 return rows;
@@ -737,6 +741,7 @@ public class PengajuanAdminPanel extends JPanel {
                 g2.fill(new RoundRectangle2D.Double(
                         0, 0, getWidth(), getHeight(), 8, 8
                 ));
+                GambarInventaris.gambar(g2, p.gambar, 4, 4, getWidth() - 8, getHeight() - 8);
                 g2.dispose();
             }
         };
@@ -919,11 +924,12 @@ public class PengajuanAdminPanel extends JPanel {
     private static class Pengajuan {
         final int id;
         final String tglPengajuan, namaPeminjam, namaAlat, tglPinjam, tglKembali, alasanPeminjaman;
+        final BufferedImage gambar;
         String status, alasan;
 
         Pengajuan(int id, String tglPengajuan, String namaPeminjam, String namaAlat,
                   String tglPinjam, String tglKembali, String status,
-                  String alasanPeminjaman, String alasan) {
+                  String alasanPeminjaman, String alasan, BufferedImage gambar) {
             this.id = id;
             this.tglPengajuan = tglPengajuan;
             this.namaPeminjam = namaPeminjam;
@@ -933,6 +939,7 @@ public class PengajuanAdminPanel extends JPanel {
             this.status = status;
             this.alasanPeminjaman = alasanPeminjaman;
             this.alasan = alasan;
+            this.gambar = gambar;
         }
     }
 
@@ -1045,7 +1052,7 @@ public class PengajuanAdminPanel extends JPanel {
                 case 1:
                     return teks(p.namaPeminjam, 14);
                 case 2:
-                    namaCell.set(p.namaAlat);
+                    namaCell.set(p.namaAlat, p.gambar);
                     return namaCell;
                 case 3:
                     return teks(p.tglPinjam, 16);
@@ -1071,6 +1078,7 @@ public class PengajuanAdminPanel extends JPanel {
     // Menampilkan nama alat dengan placeholder gambar pada kolom Nama Alat.
     private static class NamaAlatCell extends JPanel {
         private final JLabel nama = new JLabel();
+        private BufferedImage gambarData;
 
         NamaAlatCell() {
             super(new BorderLayout(10, 0));
@@ -1089,6 +1097,7 @@ public class PengajuanAdminPanel extends JPanel {
                     g2.fill(new RoundRectangle2D.Double(
                             0, 0, getWidth(), getHeight(), 6, 6
                     ));
+                    GambarInventaris.gambar(g2, gambarData, 2, 2, getWidth() - 4, getHeight() - 4);
                     g2.dispose();
                 }
             };
@@ -1109,8 +1118,10 @@ public class PengajuanAdminPanel extends JPanel {
         }
 
         // Memperbarui nama alat yang ditampilkan pada sel tabel.
-        void set(String namaAlat) {
+        void set(String namaAlat, BufferedImage gambar) {
             nama.setText(namaAlat);
+            gambarData = gambar;
+            repaint();
         }
     }
 

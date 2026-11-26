@@ -34,7 +34,7 @@ public class RiwayatDAO {
                        penyetuju.nama_lengkap AS nama_admin_penyetuju,
                        rb.id_pengembalian, rb.tanggal_dikembalikan,
                        penerima.nama_lengkap AS nama_admin_penerima,
-                       di.id_unit, di.kode_inventaris,
+                       di.id_unit, di.kode_inventaris,di.gambar,
                        COALESCE(NULLIF(di.nama_unit,''), bi.nama) AS nama_unit,
                        COALESCE(kembali.jenis_kondisi, kondisi_unit.jenis_kondisi) AS kondisi_unit
                 FROM (
@@ -117,7 +117,7 @@ public class RiwayatDAO {
                     int idUnit = rs.getInt("id_unit");
                     if (!rs.wasNull() && !sudahAdaUnit(baris, idUnit)) {
                         baris.tambahUnit(new DetailRiwayat(idUnit, rs.getString("kode_inventaris"),
-                                rs.getString("nama_unit"), rs.getString("kondisi_unit")));
+                                rs.getString("nama_unit"), rs.getString("kondisi_unit"), rs.getBytes("gambar")));
                     }
                 }
             }
@@ -137,7 +137,7 @@ public class RiwayatDAO {
                                  WHEN LOWER(spm.nama_status)='selesai' THEN 'Selesai'
                                  ELSE sap.nama_status END
                             ELSE sap.nama_status END AS status_tampilan,
-                       pp.alasan_penolakan, di.id_unit, di.kode_inventaris,
+                       pp.alasan_penolakan, di.id_unit, di.kode_inventaris,di.gambar,
                        COALESCE(NULLIF(di.nama_unit,''), bi.nama) AS nama_unit,
                        CASE WHEN LOWER(spm.nama_status)='selesai'
                             THEN COALESCE(kembali.jenis_kondisi, kondisi_unit.jenis_kondisi)
@@ -195,7 +195,7 @@ public class RiwayatDAO {
                     int idUnit = rs.getInt("id_unit");
                     if (!rs.wasNull() && !sudahAdaUnit(baris, idUnit)) {
                         baris.tambahUnit(new DetailRiwayat(idUnit, rs.getString("kode_inventaris"),
-                                rs.getString("nama_unit"), rs.getString("kondisi_unit")));
+                                rs.getString("nama_unit"), rs.getString("kondisi_unit"), rs.getBytes("gambar")));
                     }
                 }
             }
