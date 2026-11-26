@@ -150,21 +150,21 @@ public class LoginFrame extends JFrame {
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(0, 0, 40, 0); // geser sedikit ke atas, seperti di desain
-        center.add(buildStage(), gbc);          // tanpa weight -> otomatis di tengah
+        center.add(buildStage(), gbc);
         return center;
     }
 
-    // teks di kiri, login di kanan //
+    // teks di kiri, login di kanan
     private JPanel buildStage() {
         JPanel stage = new JPanel(null);
         stage.setOpaque(false);
         stage.setPreferredSize(new Dimension(s(1150), s(436)));
 
-        // Judul //
+        // Judul
         stage.add(textLabel("Sistem Peminjaman", Font.BOLD, 56, 0, 36, 640, 67));
         stage.add(textLabel("Peralatan Kampus", Font.BOLD, 56, 0, 103, 640, 67));
 
-        // Sub-judul //
+        // Sub-judul
         String[] sub = {
                 "Selamat datang! Masuk untuk",
                 "mengakses sistem informasi",
@@ -181,13 +181,13 @@ public class LoginFrame extends JFrame {
         return stage;
     }
 
-    // Card Login //
+    // Card Login
     private JPanel buildLoginCard() {
-        // radius dikecilkan dari 24 -> 10 supaya sudut tidak terlalu tumpul
+
         RoundedPanel card = new RoundedPanel(10, OLIVE);
         card.setLayout(null);
 
-        // Panel form //
+        // Panel form
         RoundedPanel form = new RoundedPanel(8, PANEL_BG);
         form.setLayout(null);
         form.setBounds(s(11), s(11), s(448), s(412));
@@ -416,7 +416,7 @@ public class LoginFrame extends JFrame {
         }
     }
 
-    // Fprgot password //
+    // Fprgot password
     private static class LinkLabel extends JLabel {
         LinkLabel(String text) {
             super(text);
@@ -434,7 +434,7 @@ public class LoginFrame extends JFrame {
         }
     }
 
-    // Isi NIM //
+    // Isi NIM
     static class HintTextField extends JTextField {
         private final String hint;
 
@@ -459,7 +459,7 @@ public class LoginFrame extends JFrame {
         }
     }
 
-    // Isi password //
+    // Isi password
     static class HintPasswordField extends JPasswordField {
         private final String hint;
 

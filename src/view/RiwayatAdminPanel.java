@@ -683,9 +683,6 @@ public final class RiwayatAdminPanel extends JPanel {
         }
     }
 
-    // =====================================================================
-    //  KOMPONEN UI KECIL
-    // =====================================================================
     private static final class RoundedPanel extends JPanel {
         private final Color fill, stroke;
         private final int strokeW, radius;

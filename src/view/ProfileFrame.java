@@ -25,9 +25,7 @@ import java.util.List;
 import java.time.format.DateTimeFormatter;
 
 // Halaman Profile: sapaan pengguna + Riwayat Peminjaman.
-// Navbar memakai NavbarPanel yang sudah ada (tidak diduplikasi).
-//
-// Riwayat pengajuan dimuat berdasarkan sesi mahasiswa aktif.
+
 public class ProfileFrame extends JFrame {
 
     private static final Color LINE          = new Color(0x2B, 0x2B, 0x2B);
@@ -62,7 +60,7 @@ public class ProfileFrame extends JFrame {
 
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(Theme.CREAM);
-        root.add(new NavbarPanel(), BorderLayout.NORTH);   // navbar lama
+        root.add(new NavbarPanel(), BorderLayout.NORTH);
         root.add(buatKonten(), BorderLayout.CENTER);
         setContentPane(root);
 
@@ -71,9 +69,6 @@ public class ProfileFrame extends JFrame {
         muatHalaman();
     }
 
-    // =====================================================================
-    //  Data sesi mahasiswa
-    // =====================================================================
     private void muatHalaman() {
         lblKeadaan.setText("Memuat riwayat...");
         tombolSebelumnya.setEnabled(false);
@@ -125,7 +120,6 @@ public class ProfileFrame extends JFrame {
 
     private static String tanggal(java.time.LocalDate d) { return d == null ? "-" : FORMAT_TANGGAL.format(d); }
 
-    // Dipanggil saat tombol "Lihat detail" diklik untuk menampilkan popup detail peminjaman.
     protected void lihatDetail(Riwayat r) {
         tampilkanDetail(r);
     }
@@ -284,7 +278,7 @@ public class ProfileFrame extends JFrame {
                 g.fillRect(0, 0, getWidth(), getHeight());
             }
         };
-        redup.addMouseListener(new MouseAdapter() { }); // telan klik di belakang popup
+        redup.addMouseListener(new MouseAdapter() { });
         root.setGlassPane(redup);
         redup.setVisible(true);
 
@@ -440,9 +434,6 @@ public class ProfileFrame extends JFrame {
         }
     }
 
-    // =====================================================================
-    //  MODEL
-    // =====================================================================
     // Satu baris pengajuan beserta unit-unitnya.
     protected static class Riwayat {
         final String tglPinjam, tglKembali, namaAlat, kode, kondisi, status, namaPeminjam, alasanPenolakan;
@@ -481,9 +472,6 @@ public class ProfileFrame extends JFrame {
         @Override public boolean isCellEditable(int r, int c) { return false; }
     }
 
-    // =====================================================================
-    //  RENDERER
-    // =====================================================================
     private static class HeaderRenderer implements TableCellRenderer {
         private final JLabel label = new JLabel("", SwingConstants.CENTER);
 
