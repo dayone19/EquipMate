@@ -8,14 +8,13 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Rectangle2D;
 
-// decode foto inventaris dari kolom LONGBLOB secara aman untuk renderer swing
 final class GambarInventaris {
     private GambarInventaris() { }
 
     static BufferedImage decode(byte[] data) {
         if (data == null || data.length == 0) return null;
         try (ByteArrayInputStream input = new ByteArrayInputStream(data)) {
-            return ImageIO.read(input); // null jika isi blob bukan format gambar yang didukung
+            return ImageIO.read(input);
         } catch (IOException | RuntimeException e) {
             return null;
         }

@@ -172,7 +172,7 @@ public class InventarisMahasiswaPanel extends JPanel {
 
     private JComponent buatTabel() {
         tabel = new JTable(model) {
-            // gambar baris kosong supaya grid tetap penuh seperti di desain
+
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
@@ -189,7 +189,7 @@ public class InventarisMahasiswaPanel extends JPanel {
                     x += cm.getColumn(c).getWidth();
                     g.drawLine(x - 1, mulai, x - 1, getHeight());
                 }
-                // hapus garis grid paling kanan (sudah ada border rounded)
+
                 g.setColor(getBackground());
                 g.fillRect(getWidth() - 1, 0, 1, getHeight());
             }
@@ -218,7 +218,7 @@ public class InventarisMahasiswaPanel extends JPanel {
         header.setPreferredSize(new Dimension(0, 70));
         header.setDefaultRenderer(new HeaderRenderer());
 
-        // klik tombol Pinjam + kursor tangan
+        //
         tabel.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -258,7 +258,7 @@ public class InventarisMahasiswaPanel extends JPanel {
         Window pemilik = SwingUtilities.getWindowAncestor(this);
         JRootPane root = SwingUtilities.getRootPane(this);
 
-        // lapisan redup di belakang popup (navbar ikut redup, seperti desain)
+
         Component glassLama = root != null ? root.getGlassPane() : null;
         JComponent redup = new JComponent() {
             @Override
@@ -532,7 +532,7 @@ public class InventarisMahasiswaPanel extends JPanel {
         wadah.removeAll();
         Locale id = Locale.forLanguageTag("id-ID");
 
-        // header bulan
+
         JPanel head = new JPanel(new BorderLayout());
         head.setOpaque(false);
         JLabel prev = navLabel("<");

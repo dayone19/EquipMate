@@ -51,8 +51,8 @@ public class DataAlatAdminPanel extends JPanel {
             "Kode Unik", "Gambar", "Tahun Masuk", "Nama Unit", "Kondisi", "Status", "Jumlah", "Aksi"
     };
     private static final int KOL_AKSI = 7;
-    private static final int AKSI_GAP = 28;   // jarak tombol bulat dari tengah sel
-    private static final int AKSI_R = 19;     // radius tombol bulat
+    private static final int AKSI_GAP = 28;
+    private static final int AKSI_R = 19;
 
     private static final List<String> PILIHAN_KONDISI = Arrays.asList("Baik", "Rusak");
 
@@ -170,7 +170,7 @@ public class DataAlatAdminPanel extends JPanel {
 
     private JComponent buatTabel() {
         tabel = new JTable(model) {
-            // gambar baris kosong supaya grid tetap penuh seperti desain
+
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
@@ -252,7 +252,7 @@ public class DataAlatAdminPanel extends JPanel {
         return kotak;
     }
 
-    /** 0 = bukan tombol, 1 = Edit, 2 = Nonaktifkan. */
+
     private int tombolAksiDi(Point p, int row, int col) {
         Rectangle r = tabel.getCellRect(row, col, false);
         double px = p.x - r.x, py = p.y - r.y;
@@ -472,7 +472,7 @@ public class DataAlatAdminPanel extends JPanel {
         dialog.pack();
         dialog.setSize(560, Math.min(660, dialog.getHeight()));
         dialog.setLocationRelativeTo(pemilik);
-        dialog.setVisible(true); // blocking sampai ditutup
+        dialog.setVisible(true);
 
         if (root != null) {
             redup.setVisible(false);
@@ -530,7 +530,6 @@ public class DataAlatAdminPanel extends JPanel {
         return ukuranField(p);
     }
 
-//    model data
     private static class Alat {
         int idUnit;
         String namaBarang, kode, ikon, nama, kondisi, status;
@@ -696,7 +695,7 @@ public class DataAlatAdminPanel extends JPanel {
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             double cx = getWidth() / 2.0, cy = getHeight() / 2.0;
 
-            // --- Edit ---
+            // Edit
             double ex = cx - AKSI_GAP;
             g2.setColor(Theme.OLIVE);
             g2.fill(new Ellipse2D.Double(ex - AKSI_R, cy - AKSI_R, AKSI_R * 2, AKSI_R * 2));
@@ -716,7 +715,7 @@ public class DataAlatAdminPanel extends JPanel {
             g2.drawLine((int) Math.round(ex - 2), (int) Math.round(cy + 2),
                     (int) Math.round(ex + 7), (int) Math.round(cy - 7));
 
-            // --- Nonaktifkan ---
+            // Nonaktif
             double dx = cx + AKSI_GAP;
             g2.setColor(MERAH);
             g2.fill(new Ellipse2D.Double(dx - AKSI_R, cy - AKSI_R, AKSI_R * 2, AKSI_R * 2));
@@ -783,7 +782,7 @@ public class DataAlatAdminPanel extends JPanel {
                 g.draw(base);
                 break;
             }
-            default: { // alat umum: kotak netral
+            default: {
                 g.setColor(new Color(0xD9DDD0));
                 g.fill(new RoundRectangle2D.Double(x + w * 0.22, y + h * 0.14, w * 0.56, h * 0.72, 10, 10));
                 g.setColor(new Color(0x9AA58A));
@@ -985,7 +984,7 @@ public class DataAlatAdminPanel extends JPanel {
         }
     }
 
-    /** Tombol pil krem dengan garis hijau (Batal / Tambah / Simpan). */
+
     private static class OutlineButton extends JButton {
         OutlineButton(String teks) {
             super(teks);
