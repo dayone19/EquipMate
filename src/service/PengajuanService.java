@@ -65,6 +65,10 @@ public class PengajuanService {
         if (tanggalPinjam == null || tanggalKembali == null) throw new IllegalArgumentException("Tanggal pinjam dan kembali wajib diisi.");
         if (tanggalPinjam.isBefore(LocalDate.now())) throw new IllegalArgumentException("Tanggal pinjam tidak boleh sebelum hari ini.");
         if (tanggalKembali.isBefore(tanggalPinjam)) throw new IllegalArgumentException("Tanggal kembali tidak boleh sebelum tanggal pinjam.");
+        if (tanggalKembali.getDayOfWeek() == DayOfWeek.SATURDAY ||
+                tanggalKembali.getDayOfWeek() == DayOfWeek.SUNDAY) {
+            throw new IllegalArgumentException("Tanggal kembali tidak boleh pada hari Sabtu atau Minggu.");
+        }
         if (alasan == null || alasan.isBlank()) throw new IllegalArgumentException("Alasan peminjaman wajib diisi.");
         try (Connection c = DatabaseConnection.getConnection()) {
             c.setAutoCommit(false);

@@ -33,11 +33,21 @@ public final class ValidasiAkunMahasiswa {
         return hasil;
     }
 
-    // Memastikan tahun masuk berupa 4 digit dan berada dalam rentang yang ditentukan.
+    // Memastikan tahun masuk berupa 4 digit dan berada dalam rentang 7 tahun terakhir.
     public static int tahun(String nilai) {
-        if (nilai == null || !nilai.trim().matches("\\d{4}")) throw new IllegalArgumentException("Tahun masuk harus 4 digit.");
+        if (nilai == null || !nilai.trim().matches("\\d{4}")) {
+            throw new IllegalArgumentException("Tahun masuk harus 4 digit.");
+        }
+
         int hasil = Integer.parseInt(nilai.trim());
-        if (hasil < 2000 || hasil > Year.now().getValue() + 1) throw new IllegalArgumentException("Tahun masuk harus antara 2000 dan tahun depan.");
+        int tahunSekarang = Year.now().getValue();
+
+        if (hasil < tahunSekarang - 7 || hasil > tahunSekarang) {
+            throw new IllegalArgumentException(
+                    "Tahun masuk harus antara " + (tahunSekarang - 7) + " dan " + tahunSekarang + "."
+            );
+        }
+
         return hasil;
     }
 }
