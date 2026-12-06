@@ -97,12 +97,12 @@ Alur Mahasiswa menggambarkan proses pencarian peralatan, pengajuan peminjaman, h
 
 EquipMate dikembangkan dengan menerapkan konsep Pemrograman Berorientasi Objek (Object-Oriented Programming).
 
-Konsep OOP yang diterapkan meliputi:
+Konsep OOP yang diterapkan di folder model meliputi:
 
-- **Encapsulation:** Mengatur akses terhadap atribut dan metode dalam kelas.
-- **Inheritance:** Memungkinkan suatu kelas mewarisi atribut dan metode dari kelas lain.
-- **Polymorphism:** Memungkinkan penggunaan metode yang sama dengan implementasi berbeda.
-- **Abstraction:** Menyederhanakan kompleksitas sistem dengan menyembunyikan detail implementasi.
+- **Encapsulation:** Mengatur akses terhadap atribut dan metode dalam kelas (seluruh class yang ada di model).
+- **Inheritance:** Memungkinkan suatu kelas mewarisi atribut dan metode dari kelas lain (terdapat di class user sebagai induk untuk class admin dan mahasiswa).
+- **Polymorphism:** Memungkinkan penggunaan metode yang sama dengan implementasi berbeda (terdapat di user dan digunakan di admin dan mahasiswa (override getTipeAkun)).
+- **Abstraction:** Menyederhanakan kompleksitas sistem dengan menyembunyikan detail implementasi (di implementasikan di user).
 
 **Teknologi pengembangan:**
 - Bahasa Pemrograman: Java
