@@ -64,6 +64,10 @@ public class PengajuanService {
         if (idUnit <= 0) throw new IllegalArgumentException("Unit inventaris tidak valid.");
         if (tanggalPinjam == null || tanggalKembali == null) throw new IllegalArgumentException("Tanggal pinjam dan kembali wajib diisi.");
         if (tanggalPinjam.isBefore(LocalDate.now())) throw new IllegalArgumentException("Tanggal pinjam tidak boleh sebelum hari ini.");
+        if (tanggalPinjam.getDayOfWeek() == DayOfWeek.SATURDAY ||
+                tanggalPinjam.getDayOfWeek() == DayOfWeek.SUNDAY) {
+            throw new IllegalArgumentException("Tanggal pinjam tidak boleh pada hari Sabtu atau Minggu.");
+        }
         if (tanggalKembali.isBefore(tanggalPinjam)) throw new IllegalArgumentException("Tanggal kembali tidak boleh sebelum tanggal pinjam.");
         if (tanggalKembali.getDayOfWeek() == DayOfWeek.SATURDAY ||
                 tanggalKembali.getDayOfWeek() == DayOfWeek.SUNDAY) {
